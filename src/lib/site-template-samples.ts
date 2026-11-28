@@ -446,7 +446,7 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
   // 138차(가상 예시): 새 구조 템플릿
   portal: {
     school: '푸른들초등학교',
-    images: [{ at: ['school-life', 'blocks', 2, 'asset'], name: 'story-season-5' }, { at: ['about', 'blocks', 0, 'asset'], name: 'notice-hero' }],
+    images: [{ at: ['home', 'blocks', 0, 'items', 0, 'asset'], name: 'notice-hero' }, { at: ['school-life', 'blocks', 2, 'asset'], name: 'story-season-5' }, { at: ['about', 'blocks', 0, 'asset'], name: 'admissions-mentor' }],
     text: {
       ...contact('푸른들초등학교', '000-000-0000', 'office@example.org', '가상시 푸른들구 들꽃로 30', '찾는 것을 바로 찾는 우리 학교 누리집'),
       '[포털 첫 화면 인사]': '무엇을 찾으세요?',

@@ -450,7 +450,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
   },
   // ── 138차: 새 구조 템플릿(세 축 중 비어 있던 조합을 채운다, docs/research/site-structures-2026-11.md) ──
   {
-    key: 'portal', version: 1, name: '바로가기 포털형', theme: 'clear', langs: ['ko'],
+    key: 'portal', version: 2, name: '바로가기 포털형', theme: 'clear', langs: ['ko'],
     nav: 'side', first: 'tiles', contents: ['notice'],
     summary: '첫 화면을 바로가기 타일로 채워 학부모가 자주 찾는 곳(일정·급식·통신문·상담)에 한 번에 갑니다.',
     fits: ['학부모 문의가 많은 공립·대규모 학교', '찾는 메뉴가 늘 정해진 학교'], firstScreen: '바로가기 타일 · 알림 목록 · 이번 달 일정',
@@ -490,6 +490,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
     ],
     slots: [
       ...commonSlots(),
+      slot('hero-photo', 'home', ['blocks', 0, 'items', 0, 'asset'], 'image', '첫 타일 사진', '학교 건물·운동장처럼 학교를 알아볼 사진(큰 첫 타일 바탕)', ['학교 전경', '건물', '운동장', 'campus']),
       slot('calendar', 'school-life', ['blocks', 1, 'items'], 'list', '학사일정', '날짜와 행사', ['학사일정', '일정', '행사', 'calendar', 'schedule']),
       slot('meals', 'school-life', ['blocks', 2, 'body'], 'text', '급식', '식단 보는 곳·알레르기 안내', ['급식', '식단', '알레르기', 'lunch', 'meal']),
       slot('letters', 'parents', ['blocks', 0, 'items'], 'list', '가정통신문', '제목과 한 줄 요약', ['가정통신문', '안내문', '통신문', 'newsletter']),
