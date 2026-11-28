@@ -293,7 +293,7 @@ export async function saveSettings(db: Db, schoolId: string, input: Record<strin
 export async function listEntries(db: Db, schoolId: string): Promise<EntrySummary[]> {
   const { rows } = await db.query<Omit<EntrySummary, 'status'> & { was_published: boolean }>(
     `select e.id, e.kind, e.key, e.visibility, e.sort, e.meta, e.archived_at,
-            v.version as latest_version, v.content -> 'title' as latest_title, v.created_at as updated_at,
+            v.version as latest_version, v.content -> 'title' as latest_title, v.content -> 'menu' ->> 'parent' as latest_parent, v.created_at as updated_at,
             lv.version as live_version, p.id is not null as was_published
      from public.site_entries e
      join lateral (select * from public.site_entry_versions x where x.entry_id = e.id order by x.version desc limit 1) v on true

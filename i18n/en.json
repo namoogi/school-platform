@@ -3283,5 +3283,6 @@
   "site.profile.layoutHint": "How visitors move between pages (Campus and Dawn designs always use the top menu)",
   "site.tpl.tab.label": "How to start",
   "site.tpl.tab.templates": "Templates",
-  "site.tpl.tab.import": "Import an existing site"
+  "site.tpl.tab.import": "Import an existing site",
+  "site.edit.subpagesNote": "Subpage links: published pages under this page (or in the same group, on a subpage) appear here as cards."
 }

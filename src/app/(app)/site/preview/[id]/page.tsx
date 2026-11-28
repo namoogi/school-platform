@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { loadForPage } from '@/lib/page';
 import { NotFoundError } from '@/lib/services';
-import { getEntry, getSettings, LANG_LABEL, type Lang } from '@/lib/site';
+import { getEntry, getSettings, LANG_LABEL, listEntries, subpagesOf, type Lang } from '@/lib/site';
 import { SiteBlocks } from '@/components/site/SiteRenderer';
 import { ReadingNav } from '@/components/site/ReadingNav';
 import { PageHead } from '@/components/site/load';
@@ -16,7 +16,7 @@ export default async function SitePreview({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   const data = await loadForPage(async ({ db, school }) => {
     const uiLang = await userLang(db);
-    try { return { school, uiLang, detail: await getEntry(db, school.id, id), settings: await getSettings(db, school.id) }; }
+    try { return { school, uiLang, detail: await getEntry(db, school.id, id), settings: await getSettings(db, school.id), entries: await listEntries(db, school.id) }; }
     catch (e) { if (e instanceof NotFoundError) return null; throw e; }
   }, { module: 'homepage' });
   if (!data?.detail) notFound();
@@ -27,6 +27,9 @@ export default async function SitePreview({ params, searchParams }: { params: Pr
   const fallback = (settings?.default_lang ?? 'ko') as Lang;
   const lang = langs.includes(sp.lang as Lang) ? (sp.lang as Lang) : fallback;
   const listHref = `/site?box=${detail.entry.kind}`;
+  // 140차: 시안의 '하위 쪽 바로 가기·함께 보기'는 공개 여부와 상관없이 지금 있는 쪽(최신 판)으로 채운다 — 공개 전에 확인할 수 있게(틀이 없어 옆 메뉴로 대신하지 않음)
+  const nav = data.entries.filter((e) => e.kind === 'page' && e.key !== 'home' && !e.archived_at)
+    .map((e) => ({ key: e.key, title: e.latest_title, parent: e.latest_parent }));
   return (
     <>
       <p className="banner" data-tone="warning" role="note" data-testid="preview-banner">
@@ -40,7 +43,8 @@ export default async function SitePreview({ params, searchParams }: { params: Pr
           {/* 시안에서는 사이트 안 링크를 따라가지 않는다(공개 주소가 아직 없을 수 있음) */}
           <SiteBlocks content={v.content} lang={lang} fallback={fallback} assetUrl={(a) => `/site/assets/${a}`} link={() => '#'}
             textInImage={String(detail.entry.meta.text_in_image) === 'true'}
-            inquiry={{ slug: null, open: !!settings?.inquiry_open, page: detail.entry.key === 'home' ? '/' : `/p/${detail.entry.key}` }} />
+            inquiry={{ slug: null, open: !!settings?.inquiry_open, page: detail.entry.key === 'home' ? '/' : `/p/${detail.entry.key}` }}
+            subpages={detail.entry.kind === 'page' ? subpagesOf(nav, detail.entry.key) : []} />
           <ReadingNav listHref={listHref} listLabel={t('site.preview.backToList')} editHref={`${listHref}&id=${id}`} />
         </main>
       </div>
