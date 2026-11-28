@@ -115,12 +115,15 @@ export function effectiveLayout(theme: string | null | undefined, layout: string
  * 135차: 한 쪽 아래 공개된 하위 쪽('하위 쪽 바로 가기' 블록 재료). 메뉴는 한 단계다.
  * 140차: 이미 하위인 쪽에서는 같은 상위 아래의 다른 쪽(형제)을 돌려준다 — 하위 쪽 끝의 '함께 보기'가 쓴다.
  */
-export function subpagesOf(nav: NavEntry[], key: string, layout?: string): { href: string; title: LText }[] {
+export function subpagesOf(nav: NavEntry[], key: string, opts: { layout?: string; hasNews?: boolean } = {}): { href: string; title: LText }[] {
   const parent = nav.find((n) => n.key === key)?.parent;
   // 옆 메뉴형은 왼쪽 메뉴가 이미 같은 묶음의 쪽을 보여 주므로 하위 쪽의 '함께 보기'는 그리지 않는다.
-  // 단 상위 쪽이 공개 메뉴에 없으면(하위 쪽만 먼저 공개) 옆 메뉴 묶음이 그려지지 않으므로 '함께 보기'를 남긴다
-  const grouped = parent === 'news' || (!!parent && nav.some((n) => n.key === parent && !n.parent));
-  if (grouped && layout === 'side') return [];
+  // 옆 메뉴 묶음이 실제로 그려지는지는 옆 메뉴와 같은 메뉴 나무(buildNavTree)로 판단한다
+  // (상위 쪽이 공개되지 않았거나 소식이 없어 하위 쪽이 맨 위로 올라가면 묶음이 없으므로 '함께 보기'를 남긴다)
+  if (parent && opts.layout === 'side') {
+    const tree = buildNavTree(nav, (k) => k, opts.hasNews ? { href: '', title: {} as LText } : undefined);
+    if (tree.some((n) => n.key !== 'home' && n.children.some((c) => c.key === `p:${key}`))) return [];
+  }
   if (parent) return nav.filter((n) => n.parent === parent && n.key !== key && n.key !== parent).map((n) => ({ href: `/p/${n.key}`, title: n.title }));
   return nav.filter((n) => n.parent === key && n.key !== key).map((n) => ({ href: `/p/${n.key}`, title: n.title }));
 }
