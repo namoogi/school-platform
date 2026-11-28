@@ -255,6 +255,7 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
       </div>
     ),
     showEmpty: (i) => sel === i,
+    note: () => t('site.edit.subpagesNote'),
   } : undefined;
 
   const title = pick(content.title, lang, defaultLang) || entry.key;

@@ -38,6 +38,9 @@ describe('템플릿 적용', () => {
     const entries = await asUser(A.userId, (db) => site.listEntries(db, A.schoolId));
     const about = entries.find((e) => e.key === 'about')!;
     expect(about.latest_title).toEqual({ ko: '우리 학교가 이미 쓴 소개' }); // 덮지 않음
+    // 140차: 목록에 최신 판의 상위 메뉴가 실린다(초안 미리보기의 '함께 보기'가 쓴다)
+    expect(entries.find((e) => e.key === 'about-greeting')?.latest_parent).toBe('about');
+    expect(about.latest_parent).toBeNull();
     for (const e of entries.filter((x) => r.created.some((c) => c.key === x.key))) {
       expect(e).toMatchObject({ live_version: null, latest_version: 1, status: 'draft' });
     }
