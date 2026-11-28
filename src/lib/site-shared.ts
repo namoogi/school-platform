@@ -58,7 +58,7 @@ export type Block = (
   /** 91차(ADR 0036): 방문·상담 신청 칸. 학교가 설정에서 '신청 받기'를 켰을 때만 방문자에게 보인다 */
   | { type: 'inquiry'; title?: LText; body?: LText }
   /** 135차: 이 쪽 아래 공개된 하위 쪽 바로 가기(그릴 때 메뉴에서 찾음 — 공개 안 된 쪽·다른 묶음 쪽은 나오지 않는다) */
-  | { type: 'subpages' }
+  | { type: 'subpages'; title?: LText }
 ) & { hidden?: boolean;
   /** 126차(ADR 0046): 메뉴 주소. 있으면 이 구역이 그 쪽 상위 메뉴 아래 하위 메뉴로 보이고 `/p/쪽#주소`로 바로 간다 */
   anchor?: string };
@@ -106,9 +106,25 @@ export const RESERVED_ANCHORS = ['site-main'];
  * 하위 = 그 쪽의 메뉴 주소 구역(쪽 안 순서) 다음에 그 쪽을 상위로 둔 쪽들(메뉴 순서). 한 단계만: 하위 쪽의 구역·하위는 펴지 않는다.
  * pageHref(key, anchor?)로 링크를 만든다. news는 소식 목록 링크와 제목을 받는다.
  */
-/** 135차: 한 쪽 아래 공개된 하위 쪽('하위 쪽 바로 가기' 블록 재료). 메뉴는 한 단계라, 이미 하위인 쪽은 하위 쪽을 갖지 않는다 */
-export function subpagesOf(nav: NavEntry[], key: string): { href: string; title: LText }[] {
-  if (nav.find((n) => n.key === key)?.parent) return [];
+/** 140차: 화면이 실제로 쓰는 메뉴 구조. 옆 메뉴·따라오는 차례는 템플릿 키트 디자인(학사 기본·새벽빛 제외)에서만, 숨은 쪽이 아닐 때만 그린다 */
+export function effectiveLayout(theme: string | null | undefined, layout: string | undefined, hidden = false): 'side' | 'onepage' | undefined {
+  const kit = theme !== 'dawn' && theme !== 'campus';
+  return kit && !hidden && (layout === 'side' || layout === 'onepage') ? layout : undefined;
+}
+/**
+ * 135차: 한 쪽 아래 공개된 하위 쪽('하위 쪽 바로 가기' 블록 재료). 메뉴는 한 단계다.
+ * 140차: 이미 하위인 쪽에서는 같은 상위 아래의 다른 쪽(형제)을 돌려준다 — 하위 쪽 끝의 '함께 보기'가 쓴다.
+ */
+export function subpagesOf(nav: NavEntry[], key: string, opts: { layout?: string; hasNews?: boolean } = {}): { href: string; title: LText }[] {
+  const parent = nav.find((n) => n.key === key)?.parent;
+  // 옆 메뉴형은 왼쪽 메뉴가 이미 같은 묶음의 쪽을 보여 주므로 하위 쪽의 '함께 보기'는 그리지 않는다.
+  // 옆 메뉴 묶음이 실제로 그려지는지는 옆 메뉴와 같은 메뉴 나무(buildNavTree)로 판단한다
+  // (상위 쪽이 공개되지 않았거나 소식이 없어 하위 쪽이 맨 위로 올라가면 묶음이 없으므로 '함께 보기'를 남긴다)
+  if (parent && opts.layout === 'side') {
+    const tree = buildNavTree(nav, (k) => k, opts.hasNews ? { href: '', title: {} as LText } : undefined);
+    if (tree.some((n) => n.key !== 'home' && n.children.some((c) => c.key === `p:${key}`))) return [];
+  }
+  if (parent) return nav.filter((n) => n.parent === parent && n.key !== key && n.key !== parent).map((n) => ({ href: `/p/${n.key}`, title: n.title }));
   return nav.filter((n) => n.parent === key && n.key !== key).map((n) => ({ href: `/p/${n.key}`, title: n.title }));
 }
 export function buildNavTree(entries: NavEntry[], pageHref: (key: string, anchor?: string) => string, news?: { href: string; title: LText }): NavNode[] {
@@ -161,7 +177,7 @@ export type SiteSettings = {
 export type EntryStatus = 'draft' | 'live' | 'changed' | 'hidden';
 export type EntrySummary = {
   id: string; kind: EntryKind; key: string; visibility: 'public' | 'unlisted'; sort: number; meta: Record<string, unknown>;
-  latest_version: number; latest_title: LText; updated_at: string; live_version: number | null; status: EntryStatus;
+  latest_version: number; latest_title: LText; /** 140차: 최신 판의 상위 메뉴(초안 미리보기의 '함께 보기'용) */ latest_parent: string | null; /** 공개 중인 판의 제목·상위 메뉴(공개 화면과 같은 메뉴를 흉내 낼 때) */ live_title: LText | null; live_parent: string | null; updated_at: string; live_version: number | null; status: EntryStatus;
   /** 38차: 보관(소프트 삭제)한 때. 보관함에만 보이고 방문자에게는 안 보인다 */
   archived_at: string | null;
 };

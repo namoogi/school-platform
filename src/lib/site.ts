@@ -155,7 +155,7 @@ function blockOf(x: Record<string, unknown>, at: string): Block {
       }
       return { type: 'video', url };
     }
-    case 'subpages': return { type: 'subpages' };
+    case 'subpages': return { type: 'subpages', title: opt(text(x.title, `${at} 제목`, 200), noText) };
     case 'inquiry': return { type: 'inquiry', title: opt(text(x.title, `${at} 제목`, 200), noText), body: opt(text(x.body, `${at} 안내`, 1000), noText) };
     case 'download': return {
       type: 'download', asset: asset(x.asset, at), label: opt(text(x.label, `${at} 이름`, 120), noText), note: opt(text(x.note, `${at} 설명`, 300), noText),
@@ -293,8 +293,8 @@ export async function saveSettings(db: Db, schoolId: string, input: Record<strin
 export async function listEntries(db: Db, schoolId: string): Promise<EntrySummary[]> {
   const { rows } = await db.query<Omit<EntrySummary, 'status'> & { was_published: boolean }>(
     `select e.id, e.kind, e.key, e.visibility, e.sort, e.meta, e.archived_at,
-            v.version as latest_version, v.content -> 'title' as latest_title, v.created_at as updated_at,
-            lv.version as live_version, p.id is not null as was_published
+            v.version as latest_version, v.content -> 'title' as latest_title, v.content -> 'menu' ->> 'parent' as latest_parent, v.created_at as updated_at,
+            lv.version as live_version, lv.content -> 'title' as live_title, lv.content -> 'menu' ->> 'parent' as live_parent, p.id is not null as was_published
      from public.site_entries e
      join lateral (select * from public.site_entry_versions x where x.entry_id = e.id order by x.version desc limit 1) v on true
      left join lateral (select * from public.site_publications p where p.entry_id = e.id order by p.id desc limit 1) p on true

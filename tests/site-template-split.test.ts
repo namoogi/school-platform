@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SITE_TEMPLATES } from '@/lib/site-templates';
 import { samplePages } from '@/lib/site-template-samples';
 import { splitSubmenuPages } from '@/lib/site-template-split';
-import { subpagesOf } from '@/lib/site-shared';
+import { effectiveLayout, subpagesOf } from '@/lib/site-shared';
 import { validateContent, type Block } from '@/lib/site';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -42,8 +42,19 @@ describe('하위 메뉴 = 별도 쪽', () => {
         && (anchorsOf(x.content.blocks).length || src.some((c) => c.content.menu?.parent === x.key))).map((x) => x.key));
       expect(split.size, t.key).toBeGreaterThan(0);
       for (const p of t.pages.filter((x) => split.has(x.key))) {
-        // 링크를 박지 않은 '하위 쪽 바로 가기' 블록 — 그릴 때 공개된 하위 쪽을 찾는다
-        expect(p.content.blocks[0], `${t.key}/${p.key}`).toEqual({ type: 'subpages' });
+        // 링크를 박지 않은 '하위 쪽 바로 가기' 블록 — 그릴 때 공개된 하위 쪽을 찾는다.
+        // 140차: 남는 구역이 없던 상위 쪽은 그 앞에 여는 글(안내 자리)이 하나 온다
+        const b = p.content.blocks;
+        const at = b[0].type === 'subpages' ? 0 : 1;
+        if (at === 1) expect(b[0], `${t.key}/${p.key}`).toMatchObject({ type: 'section', template: 'text' });
+        expect(b[at], `${t.key}/${p.key}`).toEqual({ type: 'subpages' });
+      }
+      // 140차: 하위 쪽 = 본 구역 → '함께 보기'(형제 쪽) → 문의 안내(홈의 주요 단추)
+      const visit = t.pages.find((p) => p.key === 'home')!.content.site?.visit;
+      for (const p of t.pages.filter((x) => x.content.menu?.parent)) {
+        const [more, ask] = p.content.blocks.slice(-2);
+        expect(more, `${t.key}/${p.key}`).toMatchObject({ type: 'subpages', title: { ko: '함께 보기' } });
+        expect(ask, `${t.key}/${p.key}`).toMatchObject({ type: 'section', template: 'cta', ...(visit ? { button: { href: visit.href } } : {}) });
       }
       for (const pages of [t.pages.map((p) => p.content), Object.values(samplePages(t))]) {
         expect(hrefs(pages).filter((h) => /^\/p\/[a-z0-9-]+#/.test(h)), t.key).toEqual([]);
@@ -85,6 +96,28 @@ describe('하위 메뉴 = 별도 쪽', () => {
     expect(html).not.toContain('/p/other');
     expect(renderToStaticMarkup(createElement(SiteBlocks, { content, lang: 'ko', fallback: 'ko', assetUrl: () => '' }))).not.toContain('<section');
     expect(validateContent(content as never).blocks[0]).toEqual({ type: 'subpages' });
+  });
+  it('140차: 하위 쪽의 바로 가기는 같은 묶음의 다른 쪽(자기 쪽·상위 쪽 빼고), 상위 쪽은 하위 쪽을 보인다', () => {
+    const nav = [{ key: 'about', title: { ko: '소개' } }, { key: 'about-a', title: { ko: 'A' }, parent: 'about' }, { key: 'about-b', title: { ko: 'B' }, parent: 'about' }, { key: 'news', title: { ko: '소식' } }];
+    expect(subpagesOf(nav, 'about').map((x) => x.href)).toEqual(['/p/about-a', '/p/about-b']);
+    expect(subpagesOf(nav, 'about-a').map((x) => x.href)).toEqual(['/p/about-b']);
+    expect(subpagesOf(nav, 'news')).toEqual([]);
+    expect(subpagesOf(nav, 'about-a', { layout: 'side' })).toEqual([]); // 옆 메뉴형은 왼쪽 메뉴가 같은 일을 한다
+    expect(subpagesOf(nav, 'about', { layout: 'side' }).length).toBe(2);
+    // 학사 기본·새벽빛은 옆 메뉴를 그리지 않으므로 저장된 값이 'side'여도 '함께 보기'를 남긴다
+    expect(effectiveLayout('campus', 'side')).toBeUndefined();
+    expect(effectiveLayout('clear', 'side')).toBe('side');
+    expect(effectiveLayout('clear', 'side', true)).toBeUndefined();
+    expect(subpagesOf(nav, 'about-a', { layout: effectiveLayout('dawn', 'side') }).length).toBe(1);
+    // 소식 아래 하위 쪽: 소식이 있으면 옆 메뉴 묶음(소식)이 그려지므로 빼고, 소식이 없으면 맨 위로 올라가므로 남긴다
+    const withNews = [...nav, { key: 'letters', title: { ko: '가정통신문' }, parent: 'news' }, { key: 'prayer', title: { ko: '기도' }, parent: 'news' }];
+    expect(subpagesOf(withNews, 'letters', { layout: 'side', hasNews: true })).toEqual([]);
+    expect(subpagesOf(withNews, 'letters', { layout: 'side', hasNews: false }).map((x) => x.href)).toEqual(['/p/prayer']);
+    // 상위 쪽이 공개되지 않으면 옆 메뉴 묶음이 없으므로 '함께 보기'를 남긴다
+    expect(subpagesOf(nav.filter((n) => n.key !== 'about'), 'about-a', { layout: 'side' }).map((x) => x.href)).toEqual(['/p/about-b']);
+    const html = renderToStaticMarkup(createElement(SiteBlocks, { content: { title: { ko: 'A' }, blocks: [{ type: 'subpages', title: { ko: '함께 보기' } }] }, lang: 'ko', fallback: 'ko', assetUrl: () => '', subpages: subpagesOf(nav, 'about-a') }));
+    expect(html).toContain('함께 보기');
+    expect(html).toContain('/p/about-b');
   });
   it('한 쪽 구조(single·138차 kinder-one·mission-one)는 구역 차례를 그대로 쓴다', () => {
     const ones = SITE_TEMPLATES.filter((t) => t.nav === 'onepage');

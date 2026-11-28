@@ -44,6 +44,8 @@ export type EditHooks = {
   wrap: (i: number, b: Block, node: ReactNode) => ReactNode;
   /** 비어 있는 선택 칸(머리말·설명 등)을 보일지: 고르고 있는 구역만 보인다 */
   showEmpty: (i: number) => boolean;
+  /** 편집 화면에만 보이는 안내 문구(관리 화면 언어, 140차) */
+  note: (key: 'subpages') => string;
 };
 
 /**
@@ -186,9 +188,13 @@ export function SiteBlocks({ content, lang, fallback, assetUrl, link = (h) => h,
       }
       case 'subpages': {
         // 135차: 하위 쪽 바로 가기 — 공개된 하위 쪽만, 그릴 때 찾는다(편집 화면은 안내만)
-        if (ed) return <p className="le-placeholder" data-testid="subpages-placeholder">하위 쪽 바로 가기: 이 쪽 아래 공개한 하위 쪽이 카드로 보입니다.</p>;
+        // 편집 화면: 제목('함께 보기' 등)은 고칠 수 있게 두고, 카드는 안내만
+        if (ed) return <>{b.title !== undefined && <h2 className="site-h2">{T(at('title'), b.title, '구역 제목')}</h2>}<p className="le-placeholder" data-testid="subpages-placeholder">{ed.note('subpages')}</p></>;
         if (!subpages.length) return null;
-        return renderBlock({ type: 'section', template: 'cards', variant: 'quicklinks', items: subpages.map((s) => ({ title: s.title, href: s.href })) }, i);
+        // 제목이 있는 '함께 보기'(140차, 하위 쪽 끝)는 제목이 보이는 보통 카드로, 상위 쪽의 바로 가기는 겹친 바로가기 카드로
+        return renderBlock(b.title
+          ? { type: 'section', template: 'cards', title: b.title, items: subpages.map((s) => ({ title: s.title, href: s.href })) }
+          : { type: 'section', template: 'cards', variant: 'quicklinks', items: subpages.map((s) => ({ title: s.title, href: s.href })) }, i);
       }
       case 'inquiry': {
         if (ed) return <section className="sec site-inquiry" data-template="inquiry"><h2 className="site-h2">{T(at('title'), b.title, '신청 칸 제목')}</h2><p className="fine">방문·상담 신청 칸(설정에서 '신청 받기'를 켜면 방문자에게 보입니다)</p></section>;
