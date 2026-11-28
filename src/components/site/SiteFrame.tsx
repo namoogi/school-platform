@@ -5,7 +5,7 @@ import '@fontsource/noto-serif-thai/400.css';
 import '@fontsource/noto-serif-kr/400.css';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { buildNavTree, LANG_LABEL, pick, type Lang, type SiteProfile } from '@/lib/site-shared';
+import { buildNavTree, effectiveLayout, LANG_LABEL, pick, type Lang, type SiteProfile } from '@/lib/site-shared';
 import type { PublicSite } from '@/lib/site';
 import { hostForSlug, hostLink, PLATFORM_ORIGIN } from '@/lib/site-hosts';
 import { Suspense } from 'react';
@@ -94,7 +94,7 @@ export function SiteFrame({ site, lang, current, path, profile, assetUrl, hidden
   ] : [];
   const here = (n: (typeof tree)[number]) => n.key === current || n.children.some((c) => c.key === current);
   // 136차(ADR 0052): 메뉴 구조. side = 하위 쪽이 있는 묶음 안에서는 옆에 형제 쪽 메뉴, onepage = 홈 구역 차례가 오른쪽에 따라온다
-  const layout = kit && !hidden ? profile?.layout : undefined;
+  const layout = effectiveLayout(site.theme, profile?.layout, hidden);
   const group = layout === 'side' ? tree.find((n) => n.key !== 'home' && n.children.length > 0 && here(n)) : undefined;
   const toc = layout === 'onepage' && current === 'home' ? (tree[0]?.children ?? []) : [];
   const subList = (n: (typeof tree)[number]) => n.children.length > 0 && (
