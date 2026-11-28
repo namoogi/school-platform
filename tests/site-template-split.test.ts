@@ -104,6 +104,8 @@ describe('하위 메뉴 = 별도 쪽', () => {
     expect(subpagesOf(nav, 'news')).toEqual([]);
     expect(subpagesOf(nav, 'about-a', 'side')).toEqual([]); // 옆 메뉴형은 왼쪽 메뉴가 같은 일을 한다
     expect(subpagesOf(nav, 'about', 'side').length).toBe(2);
+    // 상위 쪽이 공개되지 않으면 옆 메뉴 묶음이 없으므로 '함께 보기'를 남긴다
+    expect(subpagesOf(nav.filter((n) => n.key !== 'about'), 'about-a', 'side').map((x) => x.href)).toEqual(['/p/about-b']);
     const html = renderToStaticMarkup(createElement(SiteBlocks, { content: { title: { ko: 'A' }, blocks: [{ type: 'subpages', title: { ko: '함께 보기' } }] }, lang: 'ko', fallback: 'ko', assetUrl: () => '', subpages: subpagesOf(nav, 'about-a') }));
     expect(html).toContain('함께 보기');
     expect(html).toContain('/p/about-b');
