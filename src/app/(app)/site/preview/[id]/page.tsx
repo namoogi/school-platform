@@ -28,8 +28,10 @@ export default async function SitePreview({ params, searchParams }: { params: Pr
   const lang = langs.includes(sp.lang as Lang) ? (sp.lang as Lang) : fallback;
   const listHref = `/site?box=${detail.entry.kind}`;
   // 140차: 시안의 '하위 쪽 바로 가기·함께 보기'는 공개 여부와 상관없이 지금 있는 쪽(최신 판)으로 채운다 — 공개 전에 확인할 수 있게(틀이 없어 옆 메뉴로 대신하지 않음)
-  const nav = data.entries.filter((e) => e.kind === 'page' && e.key !== 'home' && !e.archived_at)
-    .map((e) => ({ key: e.key, title: e.latest_title, parent: e.latest_parent }));
+  // 보고 있는 판(?v=)의 제목·상위 메뉴로 이 쪽을 바꿔 끼운다(옛 판이면 그때의 묶음)
+  const nav = data.entries.filter((e) => e.kind === 'page' && e.key !== 'home' && !e.archived_at && e.key !== detail.entry.key)
+    .map((e) => ({ key: e.key, title: e.latest_title, parent: e.latest_parent }))
+    .concat(detail.entry.kind === 'page' ? [{ key: detail.entry.key, title: v.content.title, parent: v.content.menu?.parent ?? null }] : []);
   return (
     <>
       <p className="banner" data-tone="warning" role="note" data-testid="preview-banner">

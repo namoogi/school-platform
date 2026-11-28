@@ -41,6 +41,7 @@ describe('템플릿 적용', () => {
     // 140차: 목록에 최신 판의 상위 메뉴가 실린다(초안 미리보기의 '함께 보기'가 쓴다)
     expect(entries.find((e) => e.key === 'about-greeting')?.latest_parent).toBe('about');
     expect(about.latest_parent).toBeNull();
+    expect(entries.find((e) => e.key === 'about-greeting')?.live_parent).toBeNull(); // 아직 공개 전
     for (const e of entries.filter((x) => r.created.some((c) => c.key === x.key))) {
       expect(e).toMatchObject({ live_version: null, latest_version: 1, status: 'draft' });
     }
