@@ -1437,6 +1437,96 @@ label.radio { display: flex; align-items: center; gap: var(--ds-space-2); font-w
 }
 @media (prefers-reduced-motion: reduce) { .site[data-theme="dawn"] * { transition: none !important; } }
 
+/* ══ 새벽빛 어린이 결 — 유치원형(play·kinder) 모양을 새벽빛 색으로 (룽아룬숙사: 유치원~초등) ══════════
+ * 색은 그대로(남색 · 금색 · 종이색 · 무지개 7색). 바꾸는 것은 모양뿐이다:
+ *   둥근 모서리 · 알약 단추 · 무지개 색 칸(바로가기·나이별 배움) · 둥글게 오린 인물 사진 · 조금 굵은 제목.
+ * 다른 테마에는 영향 없음. */
+.site[data-theme="dawn"] {
+  --dawn-r1: #d97662; --dawn-r2: #dca15f; --dawn-r3: #dec26d; --dawn-r4: #819c83; --dawn-r5: #7496b0; --dawn-r6: #737f9f; --dawn-r7: #9b819a;
+  --dawn-radius: 28px; --dawn-radius-sm: 18px; --dawn-pill: 999px;
+  --dawn-tint: 16%;
+}
+/* 제목: 가는 400 → 조금 굵게(아이·학부모가 먼저 읽는 글자) */
+.site[data-theme="dawn"] :is(.site-h1, .site-h2, .sec h2, .sec h3) { font-weight: 600; letter-spacing: -.02em; }
+.site[data-theme="dawn"] .site-opening .site-h1 { font-family: var(--dawn-sans); font-weight: 700; letter-spacing: -.03em; }
+/* 머리말: 금색 글자 → 연한 금색 알약 */
+.site[data-theme="dawn"] .sec-copy > .sec-eyebrow, .site[data-theme="dawn"] .site-masthead .sec-eyebrow {
+  justify-self: start; align-self: start; height: auto; width: max-content; max-width: 100%; padding: 4px 14px; border-radius: var(--dawn-pill);
+  background: color-mix(in srgb, var(--dawn-r3) 30%, var(--dawn-paper)); color: var(--dawn-ink); font-weight: 700; letter-spacing: .1em;
+}
+/* 사진: 둥근 모서리 */
+.site[data-theme="dawn"] :is(.site-panorama img, .sec-photo img, .sec-cards img, .sec-photos img, .gallery-grid img) { border-radius: var(--dawn-radius); }
+.site[data-theme="dawn"] .site-panorama { border-radius: var(--dawn-radius); overflow: hidden; }
+.site[data-theme="dawn"] .site-opening > .rainbow-signature { width: min(420px, 60%); height: 8px; margin: 18px auto 0; border-radius: var(--dawn-pill); overflow: hidden; }
+.site[data-theme="dawn"] .photo-date { border-radius: var(--dawn-pill); }
+/* 인물 사진(portrait): 둥글게 오린 모양 + 뒤에 노란 동그라미 */
+.site[data-theme="dawn"] .sec[data-variant="portrait"] .sec-photo { position: relative; isolation: isolate; }
+.site[data-theme="dawn"] .sec[data-variant="portrait"] .sec-photo img { aspect-ratio: 1; object-fit: cover; border-radius: 58% 42% 46% 54% / 52% 44% 56% 48%; }
+.site[data-theme="dawn"] .sec[data-variant="portrait"] .sec-photo::before { content: ""; position: absolute; z-index: -1; left: -6%; top: -5%; width: 38%; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--dawn-r3) 55%, var(--dawn-paper)); }
+/* 단추: 알약 모양 */
+.site[data-theme="dawn"] :is(.site-button:not(.sec .site-button), .sec[data-template="cta"] .site-button, .sec[data-variant="prep"] .site-button) { border-radius: var(--dawn-pill); }
+.site[data-theme="dawn"] .sec[data-template="cta"] .site-button { padding-inline: 30px; }
+
+/* 바로가기(quicklinks): 무지개 색 칸 네 개 */
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] > .sec-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 0; }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li { --c: var(--dawn-r1); border: 0; padding: 0; border-radius: var(--dawn-radius-sm); background: color-mix(in srgb, var(--c) var(--dawn-tint), var(--dawn-paper)); transition: transform .2s ease, box-shadow .2s ease; }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li:nth-child(4n+2) { --c: var(--dawn-r2); }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li:nth-child(4n+3) { --c: var(--dawn-r4); }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li:nth-child(4n+4) { --c: var(--dawn-r5); }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li > a { position: relative; display: block; height: 100%; padding: 26px 24px 26px 74px; border-radius: inherit; }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li > a::before { content: ""; position: absolute; left: 22px; top: 26px; width: 36px; height: 36px; border-radius: 50%; background: var(--c); }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards h3 { margin: 0 0 4px; font-size: 19px; }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards p { font-size: var(--dawn-fs-small); line-height: 1.6; }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li:hover { transform: translateY(-3px); box-shadow: 0 8px 0 color-mix(in srgb, var(--c) 35%, var(--dawn-paper)); }
+.site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li > a:focus-visible { outline: 3px solid var(--dawn-ink); outline-offset: 3px; }
+
+/* 나이별 배움(stages): 큰 둥근 칸, 왼쪽 위 무지개 호 색 띠 */
+.site[data-theme="dawn"] .sec[data-variant="stages"] > .sec-copy { grid-template-columns: 1fr auto; column-gap: 40px; align-items: end; max-width: none; }
+.site[data-theme="dawn"] .sec[data-variant="stages"] > .sec-copy > :not(.site-button) { grid-column: 1; }
+.site[data-theme="dawn"] .sec[data-variant="stages"] > .sec-copy > .site-button { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards li { --c: var(--dawn-r2); position: relative; overflow: hidden; border: 0; padding: 0; border-radius: var(--dawn-radius); background: color-mix(in srgb, var(--c) var(--dawn-tint), var(--dawn-paper)); }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards li:nth-child(2n) { --c: var(--dawn-r5); }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards li:nth-child(3n) { --c: var(--dawn-r4); }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards li::after { content: ""; position: absolute; right: -40px; bottom: -70px; width: 190px; aspect-ratio: 1; border-radius: 50%; border: 22px solid color-mix(in srgb, var(--c) 45%, var(--dawn-paper)); pointer-events: none; }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards li > :is(a, .sec-item-copy) { position: relative; z-index: 1; display: block; height: 100%; padding: 40px 150px 44px 40px; }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards img { aspect-ratio: 4 / 3; object-fit: cover; margin: -40px -150px 24px -40px; width: calc(100% + 190px); max-width: none; border-radius: 0; }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards h3 { margin: 0 0 10px; font-size: clamp(22px, 2vw, 28px); }
+.site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards p { color: var(--dawn-ink); }
+
+/* 순서(steps 기본)·활동 카드(cards 기본): 선 → 둥근 연한 칸, 번호는 무지개 동그라미 */
+.site[data-theme="dawn"] .sec[data-template="steps"]:not([data-variant]) .sec-steps li { --c: var(--dawn-r1); border: 0; padding: 26px 26px 28px; border-radius: var(--dawn-radius-sm); background: color-mix(in srgb, var(--c) var(--dawn-tint), var(--dawn-paper)); }
+.site[data-theme="dawn"] .sec[data-template="steps"]:not([data-variant]) .sec-steps li:nth-child(3n+2) { --c: var(--dawn-r3); }
+.site[data-theme="dawn"] .sec[data-template="steps"]:not([data-variant]) .sec-steps li:nth-child(3n+3) { --c: var(--dawn-r5); }
+.site[data-theme="dawn"] .sec[data-template="steps"]:not([data-variant]) .sec-steps li > span { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 16px; border-radius: 50%; background: color-mix(in srgb, var(--c) 50%, var(--dawn-paper)); color: var(--dawn-ink); font-size: 18px; font-weight: 700; line-height: 1; }
+.site[data-theme="dawn"] .sec[data-template="cards"]:not([data-variant]) .sec-cards li:not(:has(img)) { border: 0; padding: 24px; border-radius: var(--dawn-radius-sm); background: var(--dawn-soft); }
+/* 한눈에 보기(facts): 선 → 둥근 연한 칸 */
+.site[data-theme="dawn"] .sec[data-template="facts"]:not([data-variant]) .sec-facts { gap: 16px; }
+.site[data-theme="dawn"] .sec[data-template="facts"]:not([data-variant]) .sec-facts > div { border: 0; padding: 22px 24px; border-radius: var(--dawn-radius-sm); background: var(--dawn-soft); }
+/* 카드·순서·질문 상자도 둥글게 */
+.site[data-theme="dawn"] .sec[data-variant="faq"] :is(details, .sec-faq > div, .sec-facts > div) { border-radius: var(--dawn-radius-sm); }
+.site[data-theme="dawn"] .sec[data-variant="prep"] { border-radius: var(--dawn-radius); }
+/* 방문 안내 띠(cta): 연한 노랑 둥근 상자 */
+.site[data-theme="dawn"] .sec[data-template="cta"] { border-radius: var(--dawn-radius); }
+
+@media (max-width: 1050px) {
+  .site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  .site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards { gap: 12px; }
+  .site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li > a { padding: 18px 14px 18px 14px; }
+  .site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li > a::before { position: static; display: block; width: 28px; height: 28px; margin-bottom: 10px; }
+  .site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards h3 { font-size: 17px; }
+  .site[data-theme="dawn"] .sec[data-variant="stages"] > .sec-copy { grid-template-columns: 1fr; }
+  .site[data-theme="dawn"] .sec[data-variant="stages"] > .sec-copy > .site-button { grid-column: 1; grid-row: auto; margin-top: 12px; }
+  .site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards li > :is(a, .sec-item-copy) { padding: 28px 110px 30px 26px; }
+  .site[data-theme="dawn"] .sec[data-variant="stages"] .sec-cards li::after { width: 140px; right: -36px; bottom: -56px; border-width: 18px; }
+  .site[data-theme="dawn"] .sec[data-variant="portrait"] .sec-photo img { max-width: 100%; }
+  .site[data-theme="dawn"] { --dawn-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .site[data-theme="dawn"] .sec[data-variant="quicklinks"] .sec-cards li:hover { transform: none; } }
+
 /* 31차 블록의 기본 모양(학사 기본 테마). 새벽빛은 위의 .site[data-theme="dawn"] 규칙이 덮는다. */
 .sec { display: grid; gap: var(--ds-space-3); }
 .sec-copy { display: grid; gap: var(--ds-space-2); max-width: 760px; }
