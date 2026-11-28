@@ -177,7 +177,7 @@ export type SiteSettings = {
 export type EntryStatus = 'draft' | 'live' | 'changed' | 'hidden';
 export type EntrySummary = {
   id: string; kind: EntryKind; key: string; visibility: 'public' | 'unlisted'; sort: number; meta: Record<string, unknown>;
-  latest_version: number; latest_title: LText; /** 140차: 최신 판의 상위 메뉴(초안 미리보기의 '함께 보기'용) */ latest_parent: string | null; updated_at: string; live_version: number | null; status: EntryStatus;
+  latest_version: number; latest_title: LText; /** 140차: 최신 판의 상위 메뉴(초안 미리보기의 '함께 보기'용) */ latest_parent: string | null; /** 공개 중인 판의 상위 메뉴(공개 화면과 같은 메뉴를 흉내 낼 때) */ live_parent: string | null; updated_at: string; live_version: number | null; status: EntryStatus;
   /** 38차: 보관(소프트 삭제)한 때. 보관함에만 보이고 방문자에게는 안 보인다 */
   archived_at: string | null;
 };

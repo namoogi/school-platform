@@ -257,8 +257,8 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
     showEmpty: (i) => sel === i,
     note: () => t('site.edit.subpagesNote'),
   } : undefined;
-  // 140차: 방문자 보기의 '하위 쪽 바로 가기·함께 보기' — 공개 화면과 같은 규칙(공개된 쪽, 실제 메뉴 구조). 지금 쪽이 아직 공개 전이면 그 쪽의 상위 메뉴로 찾는다
-  const navHere = frame.nav.some((n) => n.key === entry.key) ? frame.nav : [...frame.nav, { key: entry.key, title: content.title, parent: content.menu?.parent ?? null }];
+  // 140차: 방문자 보기의 '하위 쪽 바로 가기·함께 보기' — 공개 화면과 같은 규칙(공개된 쪽, 실제 메뉴 구조). 지금 고치는 쪽은 편집 중인 판의 제목·상위 메뉴로 바꿔 끼운다
+  const navHere = [...frame.nav.filter((n) => n.key !== entry.key), { key: entry.key, title: content.title, parent: content.menu?.parent ?? null }];
   const subpages = entry.kind === 'page' && !isHome
     ? subpagesOf(navHere, entry.key, { layout: effectiveLayout(frame.theme, ((isHome ? content.site : profile) ?? undefined)?.layout), hasNews: frame.has_news })
     : [];
