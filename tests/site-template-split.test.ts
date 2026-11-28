@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { SITE_TEMPLATES } from '@/lib/site-templates';
 import { samplePages } from '@/lib/site-template-samples';
 import { splitSubmenuPages } from '@/lib/site-template-split';
+<<<<<<< HEAD
 import { TEMPLATE_EXTRAS } from '@/lib/site-template-extras';
+=======
+>>>>>>> origin/main
 import { effectiveLayout, subpagesOf } from '@/lib/site-shared';
 import { validateContent, type Block } from '@/lib/site';
 import { createElement } from 'react';
@@ -120,6 +123,7 @@ describe('하위 메뉴 = 별도 쪽', () => {
     expect(html).toContain('함께 보기');
     expect(html).toContain('/p/about-b');
   });
+<<<<<<< HEAD
   it('142차: 같은 메뉴 주소의 구역은 한 하위 쪽에 차례대로 모이고, 더한 구역(핵심 쪽 보강)이 그 하위 쪽에 들어간다', () => {
     const sec = (anchor: string, ko: string): Block => ({ type: 'section', template: 'text', title: { ko }, anchor } as Block);
     const { pages, moves } = splitSubmenuPages([
@@ -143,6 +147,8 @@ describe('하위 메뉴 = 별도 쪽', () => {
     }
     expect(added).toBeGreaterThanOrEqual(25);
   });
+=======
+>>>>>>> origin/main
   it('한 쪽 구조(single·138차 kinder-one·mission-one)는 구역 차례를 그대로 쓴다', () => {
     const ones = SITE_TEMPLATES.filter((t) => t.nav === 'onepage');
     expect(ones.map((t) => t.key)).toEqual(['single', 'kinder-one', 'mission-one']);

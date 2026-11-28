@@ -413,6 +413,14 @@ try {
     assert.match(tasks, /문서 2건 발행/);
     assert.equal(await a.getAttribute('aside a[href="/home"]', 'aria-current'), 'page');
     await shot(a, '25-home.png');
+    // 141차: 메뉴를 펼쳐도 아이콘 자리(가로·세로)가 그대로여야 한다(선생님 "원래 아이콘 위치와 확장 시 위치가 달라진다")
+    const iconSpots = () => a.$$eval('.sidebar .nav-item svg', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.left)}:${Math.round(r.top)}`; }));
+    await a.mouse.move(1000, 450); await a.waitForTimeout(400);
+    const folded = await iconSpots();
+    await a.mouse.move(30, 300); await a.waitForTimeout(600);
+    assert.ok(await a.$eval('.sidebar', (e) => e.getBoundingClientRect().width > 150), '메뉴가 펼쳐져야 한다');
+    assert.deepEqual(await iconSpots(), folded, '펼친 메뉴의 아이콘 자리가 접힌 메뉴와 같아야 한다');
+    await a.mouse.move(1000, 450);
     await a.click('aside a[href="/review"]');
     await a.mouse.move(1000, 450); // 120차 펼침 메뉴: 마우스가 메뉴 위에 남으면 메뉴가 펼쳐져 본문 왼쪽을 덮는다(사람처럼 본문으로 옮김)
     await a.waitForURL(/\/review$/);
