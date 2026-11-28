@@ -188,7 +188,8 @@ export function SiteBlocks({ content, lang, fallback, assetUrl, link = (h) => h,
       }
       case 'subpages': {
         // 135차: 하위 쪽 바로 가기 — 공개된 하위 쪽만, 그릴 때 찾는다(편집 화면은 안내만)
-        if (ed) return <p className="le-placeholder" data-testid="subpages-placeholder">{ed.note('subpages')}</p>;
+        // 편집 화면: 제목('함께 보기' 등)은 고칠 수 있게 두고, 카드는 안내만
+        if (ed) return <>{b.title !== undefined && <h2 className="site-h2">{T(at('title'), b.title, '구역 제목')}</h2>}<p className="le-placeholder" data-testid="subpages-placeholder">{ed.note('subpages')}</p></>;
         if (!subpages.length) return null;
         // 제목이 있는 '함께 보기'(140차, 하위 쪽 끝)는 제목이 보이는 보통 카드로, 상위 쪽의 바로 가기는 겹친 바로가기 카드로
         return renderBlock(b.title

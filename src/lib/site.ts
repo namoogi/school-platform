@@ -294,7 +294,7 @@ export async function listEntries(db: Db, schoolId: string): Promise<EntrySummar
   const { rows } = await db.query<Omit<EntrySummary, 'status'> & { was_published: boolean }>(
     `select e.id, e.kind, e.key, e.visibility, e.sort, e.meta, e.archived_at,
             v.version as latest_version, v.content -> 'title' as latest_title, v.content -> 'menu' ->> 'parent' as latest_parent, v.created_at as updated_at,
-            lv.version as live_version, lv.content -> 'menu' ->> 'parent' as live_parent, p.id is not null as was_published
+            lv.version as live_version, lv.content -> 'title' as live_title, lv.content -> 'menu' ->> 'parent' as live_parent, p.id is not null as was_published
      from public.site_entries e
      join lateral (select * from public.site_entry_versions x where x.entry_id = e.id order by x.version desc limit 1) v on true
      left join lateral (select * from public.site_publications p where p.entry_id = e.id order by p.id desc limit 1) p on true
