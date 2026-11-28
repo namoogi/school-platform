@@ -112,8 +112,10 @@ export const RESERVED_ANCHORS = ['site-main'];
  */
 export function subpagesOf(nav: NavEntry[], key: string, layout?: string): { href: string; title: LText }[] {
   const parent = nav.find((n) => n.key === key)?.parent;
-  // 옆 메뉴형은 왼쪽 메뉴가 이미 같은 묶음의 쪽을 보여 주므로 하위 쪽의 '함께 보기'는 그리지 않는다
-  if (parent && layout === 'side') return [];
+  // 옆 메뉴형은 왼쪽 메뉴가 이미 같은 묶음의 쪽을 보여 주므로 하위 쪽의 '함께 보기'는 그리지 않는다.
+  // 단 상위 쪽이 공개 메뉴에 없으면(하위 쪽만 먼저 공개) 옆 메뉴 묶음이 그려지지 않으므로 '함께 보기'를 남긴다
+  const grouped = parent === 'news' || (!!parent && nav.some((n) => n.key === parent && !n.parent));
+  if (grouped && layout === 'side') return [];
   if (parent) return nav.filter((n) => n.parent === parent && n.key !== key && n.key !== parent).map((n) => ({ href: `/p/${n.key}`, title: n.title }));
   return nav.filter((n) => n.parent === key && n.key !== key).map((n) => ({ href: `/p/${n.key}`, title: n.title }));
 }
