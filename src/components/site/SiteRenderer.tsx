@@ -186,9 +186,12 @@ export function SiteBlocks({ content, lang, fallback, assetUrl, link = (h) => h,
       }
       case 'subpages': {
         // 135차: 하위 쪽 바로 가기 — 공개된 하위 쪽만, 그릴 때 찾는다(편집 화면은 안내만)
-        if (ed) return <p className="le-placeholder" data-testid="subpages-placeholder">하위 쪽 바로 가기: 이 쪽 아래 공개한 하위 쪽이 카드로 보입니다.</p>;
+        if (ed) return <p className="le-placeholder" data-testid="subpages-placeholder">하위 쪽 바로 가기: 이 쪽 아래(하위 쪽이면 같은 묶음) 공개한 쪽이 카드로 보입니다.</p>;
         if (!subpages.length) return null;
-        return renderBlock({ type: 'section', template: 'cards', variant: 'quicklinks', items: subpages.map((s) => ({ title: s.title, href: s.href })) }, i);
+        // 제목이 있는 '함께 보기'(140차, 하위 쪽 끝)는 제목이 보이는 보통 카드로, 상위 쪽의 바로 가기는 겹친 바로가기 카드로
+        return renderBlock(b.title
+          ? { type: 'section', template: 'cards', title: b.title, items: subpages.map((s) => ({ title: s.title, href: s.href })) }
+          : { type: 'section', template: 'cards', variant: 'quicklinks', items: subpages.map((s) => ({ title: s.title, href: s.href })) }, i);
       }
       case 'inquiry': {
         if (ed) return <section className="sec site-inquiry" data-template="inquiry"><h2 className="site-h2">{T(at('title'), b.title, '신청 칸 제목')}</h2><p className="fine">방문·상담 신청 칸(설정에서 '신청 받기'를 켜면 방문자에게 보입니다)</p></section>;

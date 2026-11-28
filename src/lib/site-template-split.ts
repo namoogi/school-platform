@@ -12,8 +12,34 @@ const titleOf = (b: Block): LText | undefined =>
   b.type === 'heading' ? b.text : 'title' in b ? (b.title as LText | undefined) : undefined;
 const withoutAnchor = (b: Block): Block => { const { anchor: _drop, ...rest } = b as Block & { anchor?: string }; void _drop; return rest as Block; };
 
+// 140차(2026-11-28 사용자 지시 '쪽 내용과 구성을 더 채우자', 선택 A): 나눈 쪽에 공통 구성을 붙인다.
+// 하위 쪽 = 본 구역 → '함께 보기'(같은 묶음의 다른 쪽, 그릴 때 찾음) → 문의 안내. 구역이 없던 상위 쪽 = 소개 글 → 하위 쪽 바로 가기.
+// 글은 템플릿 언어(쪽 제목에 있는 언어)마다 둔다. 문의 단추는 홈의 주요 행동 단추(site.visit)를 그대로 쓴다.
+type Lng = 'ko' | 'en' | 'th';
+const WORDS: Record<'more' | 'askTitle' | 'ask', Record<Lng, string>> = {
+  more: { ko: '함께 보기', en: 'See also', th: 'ดูเพิ่มเติม' },
+  askTitle: { ko: '더 궁금한 점이 있으신가요?', en: 'Still have questions?', th: 'มีคำถามเพิ่มเติมไหม' },
+  ask: { ko: '[하위 쪽 문의 안내 한 줄]', en: '[One line on how to ask us]', th: '[ช่องทางสอบถามหนึ่งบรรทัด]' },
+};
+const langsOf = (t: LText): Lng[] => (['ko', 'en', 'th'] as Lng[]).filter((l) => typeof (t as Record<string, unknown>)[l] === 'string');
+const say = (k: keyof typeof WORDS, langs: Lng[]): LText => Object.fromEntries(langs.map((l) => [l, WORDS[k][l]])) as LText;
+const introOf = (title: LText, langs: Lng[]): LText =>
+  Object.fromEntries(langs.map((l) => {
+    const name = (title as Record<string, string>)[l] ?? '';
+    return [l, l === 'ko' ? `[${name}: 여는 글 두 문장]` : l === 'en' ? `[${name}: two opening sentences]` : `[${name}: สองประโยคเปิด]`];
+  })) as LText;
+
 export function splitSubmenuPages(pages: SplitPage[]): { pages: SplitPage[]; moves: Moves } {
   const taken = new Set(pages.map((p) => p.key));
+  const visit = pages.find((p) => p.key === 'home')?.content.site?.visit;
+  // 하위 쪽 끝: '함께 보기' + 문의 안내
+  const tailOf = (title: LText): Block[] => {
+    const langs = langsOf(title);
+    return [
+      { type: 'subpages', title: say('more', langs) },
+      { type: 'section', template: 'cta', title: say('askTitle', langs), body: say('ask', langs), ...(visit ? { button: { label: visit.label, href: visit.href } } : {}) },
+    ];
+  };
   const moves: Moves = new Map();
   const hrefOf = new Map<string, string>(); // '/p/쪽#주소' → '/p/새 쪽'
   const out: SplitPage[] = [];
@@ -25,7 +51,9 @@ export function splitSubmenuPages(pages: SplitPage[]): { pages: SplitPage[]; mov
     const existingKids = pages.filter((x) => x.content.menu?.parent === p.key);
     if (nested || (!anchored.length && !existingKids.length)) {
       blocks.forEach((_, i) => moves.set(`${p.key}:${i}`, [p.key, i]));
-      out.push({ ...p, sort: (sort += 10), content: { ...p.content, blocks: blocks.map(withoutAnchor) } });
+      // 원래부터 하위인 쪽(템플릿이 menu.parent로 둔 쪽)도 나눈 하위 쪽과 같은 끝 구성을 붙인다
+      const tail = p.content.menu?.parent ? tailOf(p.content.title) : [];
+      out.push({ ...p, sort: (sort += 10), content: { ...p.content, blocks: [...blocks.map(withoutAnchor), ...tail] } });
       continue;
     }
     const children = anchored.map(({ b, i }) => {
@@ -42,14 +70,16 @@ export function splitSubmenuPages(pages: SplitPage[]): { pages: SplitPage[]; mov
       // 신청 칸은 제목이 없으면 기본 제목을 쓰므로 뗀다
       const moved = withoutAnchor(b) as Block & { title?: LText };
       const body = b.type === 'inquiry' ? (({ title: _t, ...r }) => { void _t; return r as Block; })(moved) : moved;
-      return { kind: 'page' as const, key, sort: 0, content: { title: titleOf(b) ?? p.content.title, blocks: [body], menu: { parent: p.key } } as Content };
+      return { kind: 'page' as const, key, sort: 0, content: { title: titleOf(b) ?? p.content.title, blocks: [body, ...tailOf(p.content.title)], menu: { parent: p.key } } as Content };
     });
     // 상위 쪽: 메뉴 주소 없는 구역은 그대로 두고, 맨 앞에 하위 쪽 바로 가기를 둔다(상위 메뉴를 누른 사람이 길을 잃지 않게)
     const rest = blocks.map((b, i) => ({ b, i })).filter(({ b }) => !(b as { anchor?: string }).anchor);
     // 바로 가기는 링크를 박지 않고 그릴 때 공개된 하위 쪽을 찾는다(공개 안 된 하위 쪽·같은 주소의 다른 쪽을 가리키지 않게)
     const links: Block = { type: 'subpages' };
+    // 140차: 남는 구역이 없는 상위 쪽은 소개 글을 맨 앞에 둔다(바로 가기 카드만 있는 빈 쪽이 되지 않게)
+    const intro: Block[] = rest.length ? [] : [{ type: 'section', template: 'text', body: introOf(p.content.title, langsOf(p.content.title)) }];
     rest.forEach(({ i }, k) => moves.set(`${p.key}:${i}`, [p.key, k + 1]));
-    out.push({ ...p, sort: (sort += 10), content: { ...p.content, blocks: [links, ...rest.map(({ b }) => b)] } });
+    out.push({ ...p, sort: (sort += 10), content: { ...p.content, blocks: [...intro, links, ...rest.map(({ b }) => b)] } });
     for (const c of children) out.push({ ...c, sort: (sort += 10) });
   }
   // 옛 '쪽#구역' 링크를 새 쪽 주소로

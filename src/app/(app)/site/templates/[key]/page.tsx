@@ -62,7 +62,7 @@ export default async function TemplatePreview({ params, searchParams }: { params
             <main className="site-wrap site-main">
               <PageHead content={shown} lang={lang} fallback={t.langs[0] as Lang} asset={view === 'sample' ? sampleAssetUrl : () => ''} />
               <SiteBlocks content={shown} lang={lang} fallback={t.langs[0] as Lang} assetUrl={view === 'sample' ? sampleAssetUrl : () => ''} link={() => '#'} news={view === 'sample' ? sampleNews() : []} inquiry={{ slug: null, open: true, page: pg.key }}
-                subpages={subpagesOf(navEntriesOf(t.pages.map((p) => ({ key: p.key, content: view === 'sample' ? samplePages(t)[p.key] : p.content })), { inquiry: true, news: false }), pg.key)} />
+                subpages={subpagesOf(navEntriesOf(t.pages.map((p) => ({ key: p.key, content: view === 'sample' ? samplePages(t)[p.key] : p.content })), { inquiry: true, news: false }), pg.key, t.pages.find((p) => p.key === 'home')?.content.site?.layout)} />
             </main>
           </div>
         </section>
