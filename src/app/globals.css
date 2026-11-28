@@ -1456,6 +1456,12 @@ label.radio { display: flex; align-items: center; gap: var(--ds-space-2); font-w
 }
 /* 사진: 둥근 모서리 */
 .site[data-theme="dawn"] :is(.site-panorama img, .sec-photo img, .sec-cards img, .sec-photos img, .gallery-grid img) { border-radius: var(--dawn-radius); }
+/* 사진 모음(갤러리): 낱장은 단추라 브라우저 기본 테두리·바탕을 지우고, 사진은 칸을 채워 둥글게. 거르기 단추는 알약 */
+.site[data-theme="dawn"] .gallery-tile { border: 0; padding: 0; background: none; cursor: pointer; }
+.site[data-theme="dawn"] .gallery-tile:focus-visible { outline: 3px solid var(--dawn-ink); outline-offset: 4px; border-radius: var(--dawn-radius); }
+.site[data-theme="dawn"] .gallery-tile img { width: 100%; object-fit: cover; object-position: center; background: var(--dawn-photo); }
+.site[data-theme="dawn"] .gallery-tile-caption { border-bottom: 0; }
+.site[data-theme="dawn"] .gallery-filter button { border-radius: var(--dawn-pill); }
 .site[data-theme="dawn"] .site-panorama { border-radius: var(--dawn-radius); overflow: hidden; }
 .site[data-theme="dawn"] .site-opening > .rainbow-signature { width: min(420px, 60%); height: 8px; margin: 18px auto 0; border-radius: var(--dawn-pill); overflow: hidden; }
 .site[data-theme="dawn"] .photo-date { border-radius: var(--dawn-pill); }
