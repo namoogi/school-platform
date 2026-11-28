@@ -760,7 +760,7 @@ label.radio { display: flex; align-items: center; gap: var(--ds-space-2); font-w
 .app[data-ui="analytics"] .brand-mark { width: 36px; height: 36px; font-size: 16px; border-radius: var(--radius-md); }
 .app[data-ui="analytics"] .sidebar .menu-label { font-size: 0; padding: 0; margin: var(--ds-space-2) var(--ds-space-3); height: 1px; background: var(--border-default); border: 0; }
 .app[data-ui="analytics"] .nav-group:first-child .menu-label { display: none; }
-.app[data-ui="analytics"] .nav-item { padding: var(--ds-space-3) 0; border-left-width: 3px; }
+.app[data-ui="analytics"] .nav-item { --nav-pad-y: var(--ds-space-3); --nav-inset: 3px; padding: var(--nav-pad-y) 0; border-left-width: 3px; }
 .app[data-ui="analytics"] .nav-item[aria-current="page"] { border-left-color: var(--brand-500); }
 .app[data-ui="analytics"] .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 아이콘만 보이므로 마우스·키보드 초점에 이름 풍선을 띄운다 */
@@ -2565,16 +2565,23 @@ label.check input { margin-top: 0.25em; }
 @media (hover: hover) and (min-width: 769px) {
   .sidebar { width: var(--sidebar-w); transition: width .16s ease, box-shadow .16s ease; }
   .sidebar:is(:hover, :has(.nav-item:focus-visible)) { width: 232px; box-shadow: var(--ds-shadow-3); overflow-x: hidden; transition-delay: .12s; }
-  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-item { justify-items: stretch; text-align: start; padding-inline: var(--ds-space-3); }
-  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-label { grid-auto-flow: column; grid-template-columns: 22px minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--ds-space-3); }
-  /* 짧은 이름은 눈에만 숨긴다(접근 이름으로 남아야 한다. 전체 이름 .nav-full 은 aria-hidden — Codex #196) */
-  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-full { display: block; font-size: var(--fs-body-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-item .count-badge { top: 50%; right: var(--ds-space-3); transform: translateY(-50%); }
-  /* 묶음 이름도 글자로 보인다(분석형은 평소 가는 선만) */
-  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .menu-label { text-align: start; padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-1); margin-inline: var(--ds-space-2); }
-  .app[data-ui="analytics"] .sidebar:is(:hover, :has(.nav-item:focus-visible)) .menu-label { font-size: 11px; height: auto; background: none; border-top: 1px solid var(--border-default); color: var(--text-muted); }
-  .app[data-ui="analytics"] .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-group:first-child .menu-label { display: block; border-top: 0; }
+  /* 133차: 펼쳐도 아이콘·칸·묶음 구분의 자리는 접었을 때 그대로 둔다(선생님 "원래 아이콘 위치와 확장 시 위치가 달라진다").
+     전체 이름은 레일 오른쪽 빈자리에 아이콘 높이에 맞춰 겹쳐 놓는다. 짧은 이름은 자리를 지키도록 투명하게만 둔다(접근 이름 유지) */
+  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-item { justify-items: start; }
+  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-label { width: calc(var(--sidebar-w) - var(--nav-inset, calc(2 * var(--ds-space-1) + 4px))); }
+  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-text { opacity: 0; }
+  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-full {
+    display: block; position: absolute; left: var(--sidebar-w); right: var(--ds-space-3); top: calc(var(--nav-pad-y, var(--ds-space-2)) + 11px); transform: translateY(-50%);
+    font-size: var(--fs-body-sm); line-height: 1.3; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-item .count-badge { top: calc(var(--nav-pad-y, var(--ds-space-2)) + 11px); right: var(--ds-space-3); left: auto; transform: translateY(-50%); }
+  /* 묶음 이름: 캠퍼스형은 접혀도 글자가 있어 높이가 같다. 가로 정렬만 바꾼다 */
+  .sidebar:is(:hover, :has(.nav-item:focus-visible)) .menu-label { text-align: start; padding-inline-start: var(--ds-space-2); }
+  /* 분석형: 접힌 구분선(위아래 여백 + 1px)과 같은 높이 안에 묶음 이름을 쓴다. 첫 묶음은 접혀도 칸이 없으므로 펼쳐도 두지 않는다 */
+  .app[data-ui="analytics"] .sidebar:is(:hover, :has(.nav-item:focus-visible)) .menu-label {
+    font-size: 11px; height: calc(1px + 2 * var(--ds-space-2)); line-height: calc(1px + 2 * var(--ds-space-2)); margin: 0 var(--ds-space-3); padding: 0;
+    background: none; border: 0; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   /* 펼치면 이름이 보이므로 항목별 이름 풍선은 끈다 */
   .app[data-ui="analytics"] .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-item::after { display: none; }
 }
