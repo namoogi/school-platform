@@ -106,6 +106,11 @@ export const RESERVED_ANCHORS = ['site-main'];
  * 하위 = 그 쪽의 메뉴 주소 구역(쪽 안 순서) 다음에 그 쪽을 상위로 둔 쪽들(메뉴 순서). 한 단계만: 하위 쪽의 구역·하위는 펴지 않는다.
  * pageHref(key, anchor?)로 링크를 만든다. news는 소식 목록 링크와 제목을 받는다.
  */
+/** 140차: 화면이 실제로 쓰는 메뉴 구조. 옆 메뉴·따라오는 차례는 템플릿 키트 디자인(학사 기본·새벽빛 제외)에서만, 숨은 쪽이 아닐 때만 그린다 */
+export function effectiveLayout(theme: string | null | undefined, layout: string | undefined, hidden = false): 'side' | 'onepage' | undefined {
+  const kit = theme !== 'dawn' && theme !== 'campus';
+  return kit && !hidden && (layout === 'side' || layout === 'onepage') ? layout : undefined;
+}
 /**
  * 135차: 한 쪽 아래 공개된 하위 쪽('하위 쪽 바로 가기' 블록 재료). 메뉴는 한 단계다.
  * 140차: 이미 하위인 쪽에서는 같은 상위 아래의 다른 쪽(형제)을 돌려준다 — 하위 쪽 끝의 '함께 보기'가 쓴다.

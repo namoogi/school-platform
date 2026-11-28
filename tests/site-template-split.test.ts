@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SITE_TEMPLATES } from '@/lib/site-templates';
 import { samplePages } from '@/lib/site-template-samples';
 import { splitSubmenuPages } from '@/lib/site-template-split';
-import { subpagesOf } from '@/lib/site-shared';
+import { effectiveLayout, subpagesOf } from '@/lib/site-shared';
 import { validateContent, type Block } from '@/lib/site';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -104,6 +104,11 @@ describe('하위 메뉴 = 별도 쪽', () => {
     expect(subpagesOf(nav, 'news')).toEqual([]);
     expect(subpagesOf(nav, 'about-a', 'side')).toEqual([]); // 옆 메뉴형은 왼쪽 메뉴가 같은 일을 한다
     expect(subpagesOf(nav, 'about', 'side').length).toBe(2);
+    // 학사 기본·새벽빛은 옆 메뉴를 그리지 않으므로 저장된 값이 'side'여도 '함께 보기'를 남긴다
+    expect(effectiveLayout('campus', 'side')).toBeUndefined();
+    expect(effectiveLayout('clear', 'side')).toBe('side');
+    expect(effectiveLayout('clear', 'side', true)).toBeUndefined();
+    expect(subpagesOf(nav, 'about-a', effectiveLayout('dawn', 'side')).length).toBe(1);
     // 상위 쪽이 공개되지 않으면 옆 메뉴 묶음이 없으므로 '함께 보기'를 남긴다
     expect(subpagesOf(nav.filter((n) => n.key !== 'about'), 'about-a', 'side').map((x) => x.href)).toEqual(['/p/about-b']);
     const html = renderToStaticMarkup(createElement(SiteBlocks, { content: { title: { ko: 'A' }, blocks: [{ type: 'subpages', title: { ko: '함께 보기' } }] }, lang: 'ko', fallback: 'ko', assetUrl: () => '', subpages: subpagesOf(nav, 'about-a') }));
