@@ -2150,9 +2150,9 @@ label.lang-switch { display: inline-flex; align-items: center; gap: var(--ds-spa
 .site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child:has(img) > :is(a, div, span) { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
 .site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child:has(img) > .sec-item-copy { margin-top: auto; }
 .site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 0; }
-/* 화면 편집기: 사진이 편집용 틀(.le-photo)에 싸여 있으면 틀이 타일을 채우고 사진은 틀을 채운다(사진 바꾸기 단추는 글 위로 올려 위쪽에 둔다) */
-.site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child .le-photo { position: absolute; inset: 0; margin: 0; }
-.site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child .le-photo-btn { top: var(--ds-space-2); bottom: auto; z-index: 2; }
+/* 화면 편집기: 사진이 편집용 틀(.le-photo)에 싸여 있으면 틀이 타일을 채우고 사진은 틀을 채운다(사진 바꾸기 단추는 글 위로 올려 위쪽에 둔다). 사진이 없는 빈 틀은 보통 카드처럼 둔다 */
+.site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child:has(img) .le-photo { position: absolute; inset: 0; margin: 0; }
+.site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child:has(img) .le-photo-btn { top: var(--ds-space-2); bottom: auto; z-index: 2; }
 .site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child:has(img)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--t-footer) 85%, transparent)); pointer-events: none; }
 .site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child:has(img) .sec-item-copy { position: relative; z-index: 1; }
 .site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .sec[data-variant="tiles"] .sec-cards li:first-child:has(img) :is(h3, p, .site-link) { color: var(--t-footer-ink); }
