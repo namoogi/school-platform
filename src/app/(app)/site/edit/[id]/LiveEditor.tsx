@@ -6,7 +6,7 @@ import {
   ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, GripVertical, ImagePlus, LayoutTemplate, Plus, Settings2, Trash2, Undo2, X,
 } from 'lucide-react';
 import {
-  KIND_LABEL, LANG_LABEL, PHOTO_CONSENT, SECTION_LABEL, SECTION_TEMPLATES, pick, type Block, type Content, type EntryKind, type Lang, type LText,
+  effectiveLayout, KIND_LABEL, LANG_LABEL, PHOTO_CONSENT, SECTION_LABEL, SECTION_TEMPLATES, pick, subpagesOf, type Block, type Content, type EntryKind, type Lang, type LText,
   type SectionTemplate, type SiteProfile,
 } from '@/lib/site-shared';
 import type { PublicSite } from '@/lib/site';
@@ -257,6 +257,11 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
     showEmpty: (i) => sel === i,
     note: () => t('site.edit.subpagesNote'),
   } : undefined;
+  // 140차: 방문자 보기의 '하위 쪽 바로 가기·함께 보기' — 공개 화면과 같은 규칙(공개된 쪽, 실제 메뉴 구조). 지금 쪽이 아직 공개 전이면 그 쪽의 상위 메뉴로 찾는다
+  const navHere = frame.nav.some((n) => n.key === entry.key) ? frame.nav : [...frame.nav, { key: entry.key, title: content.title, parent: content.menu?.parent ?? null }];
+  const subpages = entry.kind === 'page' && !isHome
+    ? subpagesOf(navHere, entry.key, { layout: effectiveLayout(frame.theme, ((isHome ? content.site : profile) ?? undefined)?.layout), hasNews: frame.has_news })
+    : [];
 
   const title = pick(content.title, lang, defaultLang) || entry.key;
   const virtue = String(entry.meta.virtue ?? ''), character = String(entry.meta.character ?? '');
@@ -352,7 +357,7 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
           <SiteFrame site={frame} lang={lang} current={current} path="" profile={(isHome ? content.site : profile) ?? undefined} assetUrl={assetUrl}>
             <PageHead content={content} lang={lang} fallback={defaultLang} asset={assetUrl} meta={meta} ed={ed} />
             <SiteBlocks content={content} lang={lang} fallback={defaultLang} assetUrl={assetUrl} link={() => '#'} news={news}
-              textInImage={String(entry.meta.text_in_image) === 'true'} ed={ed} />
+              textInImage={String(entry.meta.text_in_image) === 'true'} ed={ed} subpages={subpages} />
             {editing && content.blocks.length === 0 && (
               <p className="le-placeholder">{t('site.edit.noBlocks')}</p>
             )}
