@@ -103,15 +103,19 @@ describe('하위 메뉴 = 별도 쪽', () => {
     expect(subpagesOf(nav, 'about').map((x) => x.href)).toEqual(['/p/about-a', '/p/about-b']);
     expect(subpagesOf(nav, 'about-a').map((x) => x.href)).toEqual(['/p/about-b']);
     expect(subpagesOf(nav, 'news')).toEqual([]);
-    expect(subpagesOf(nav, 'about-a', 'side')).toEqual([]); // 옆 메뉴형은 왼쪽 메뉴가 같은 일을 한다
-    expect(subpagesOf(nav, 'about', 'side').length).toBe(2);
+    expect(subpagesOf(nav, 'about-a', { layout: 'side' })).toEqual([]); // 옆 메뉴형은 왼쪽 메뉴가 같은 일을 한다
+    expect(subpagesOf(nav, 'about', { layout: 'side' }).length).toBe(2);
     // 학사 기본·새벽빛은 옆 메뉴를 그리지 않으므로 저장된 값이 'side'여도 '함께 보기'를 남긴다
     expect(effectiveLayout('campus', 'side')).toBeUndefined();
     expect(effectiveLayout('clear', 'side')).toBe('side');
     expect(effectiveLayout('clear', 'side', true)).toBeUndefined();
-    expect(subpagesOf(nav, 'about-a', effectiveLayout('dawn', 'side')).length).toBe(1);
+    expect(subpagesOf(nav, 'about-a', { layout: effectiveLayout('dawn', 'side') }).length).toBe(1);
+    // 소식 아래 하위 쪽: 소식이 있으면 옆 메뉴 묶음(소식)이 그려지므로 빼고, 소식이 없으면 맨 위로 올라가므로 남긴다
+    const withNews = [...nav, { key: 'letters', title: { ko: '가정통신문' }, parent: 'news' }, { key: 'prayer', title: { ko: '기도' }, parent: 'news' }];
+    expect(subpagesOf(withNews, 'letters', { layout: 'side', hasNews: true })).toEqual([]);
+    expect(subpagesOf(withNews, 'letters', { layout: 'side', hasNews: false }).map((x) => x.href)).toEqual(['/p/prayer']);
     // 상위 쪽이 공개되지 않으면 옆 메뉴 묶음이 없으므로 '함께 보기'를 남긴다
-    expect(subpagesOf(nav.filter((n) => n.key !== 'about'), 'about-a', 'side').map((x) => x.href)).toEqual(['/p/about-b']);
+    expect(subpagesOf(nav.filter((n) => n.key !== 'about'), 'about-a', { layout: 'side' }).map((x) => x.href)).toEqual(['/p/about-b']);
     const html = renderToStaticMarkup(createElement(SiteBlocks, { content: { title: { ko: 'A' }, blocks: [{ type: 'subpages', title: { ko: '함께 보기' } }] }, lang: 'ko', fallback: 'ko', assetUrl: () => '', subpages: subpagesOf(nav, 'about-a') }));
     expect(html).toContain('함께 보기');
     expect(html).toContain('/p/about-b');

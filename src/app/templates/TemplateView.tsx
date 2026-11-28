@@ -66,7 +66,7 @@ export async function TemplateView({ templateKey, sp, base, bare, tr }: {
         profile={home.site} assetUrl={sampleAssetUrl} preview={{ link, langHref: (l) => href({ lang: l }) }}>
         <div data-testid="template-live">
           <PageHead content={content} lang={lang} fallback={fallback} asset={sampleAssetUrl} link={link} />
-          <SiteBlocks content={content} lang={lang} fallback={fallback} assetUrl={sampleAssetUrl} link={link} news={news} inquiry={{ slug: null, open: true, page: pg.key }} subpages={subpagesOf(site.nav, pg.key, effectiveLayout(t.theme, home.site?.layout))} />
+          <SiteBlocks content={content} lang={lang} fallback={fallback} assetUrl={sampleAssetUrl} link={link} news={news} inquiry={{ slug: null, open: true, page: pg.key }} subpages={subpagesOf(site.nav, pg.key, { layout: effectiveLayout(t.theme, home.site?.layout), hasNews: site.has_news })} />
         </div>
       </SiteFrame>
     </>
