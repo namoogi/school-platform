@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SITE_TEMPLATES } from '@/lib/site-templates';
 import { samplePages } from '@/lib/site-template-samples';
 import { splitSubmenuPages } from '@/lib/site-template-split';
+import { TEMPLATE_EXTRAS } from '@/lib/site-template-extras';
 import { subpagesOf } from '@/lib/site-shared';
 import { validateContent, type Block } from '@/lib/site';
 import { createElement } from 'react';
@@ -107,6 +108,29 @@ describe('하위 메뉴 = 별도 쪽', () => {
     const html = renderToStaticMarkup(createElement(SiteBlocks, { content: { title: { ko: 'A' }, blocks: [{ type: 'subpages', title: { ko: '함께 보기' } }] }, lang: 'ko', fallback: 'ko', assetUrl: () => '', subpages: subpagesOf(nav, 'about-a') }));
     expect(html).toContain('함께 보기');
     expect(html).toContain('/p/about-b');
+  });
+  it('142차: 같은 메뉴 주소의 구역은 한 하위 쪽에 차례대로 모이고, 더한 구역(핵심 쪽 보강)이 그 하위 쪽에 들어간다', () => {
+    const sec = (anchor: string, ko: string): Block => ({ type: 'section', template: 'text', title: { ko }, anchor } as Block);
+    const { pages, moves } = splitSubmenuPages([
+      { kind: 'page', key: 'home', sort: 0, content: { title: { ko: '홈' }, blocks: [] } },
+      { kind: 'page', key: 'about', sort: 1, content: { title: { ko: '소개' }, blocks: [sec('a', '가'), sec('b', '나'), sec('a', '가 더')] } },
+    ]);
+    const a = pages.find((p) => p.key === 'about-a')!;
+    expect(a.content.blocks.slice(0, 2).map((b) => (b as { title?: { ko?: string } }).title?.ko)).toEqual(['가', '가 더']);
+    expect(a.content.title).toEqual({ ko: '가' });
+    expect(moves.get('about:2')).toEqual(['about-a', 1]);
+    let added = 0;
+    for (const [key, byPage] of Object.entries(TEMPLATE_EXTRAS)) {
+      const t = SITE_TEMPLATES.find((x) => x.key === key)!;
+      for (const [page, blocks] of Object.entries(byPage)) for (const b of blocks) {
+        const child = t.pages.find((p) => p.key === `${page}-${(b as { anchor: string }).anchor}`);
+        expect(child, `${key}/${page}#${(b as { anchor: string }).anchor}`).toBeTruthy();
+        const title = (b as { title?: { ko?: string } }).title?.ko;
+        expect(child!.content.blocks.some((x) => (x as { title?: { ko?: string } }).title?.ko === title), `${key}/${child!.key}`).toBe(true);
+        added++;
+      }
+    }
+    expect(added).toBeGreaterThanOrEqual(25);
   });
   it('한 쪽 구조(single·138차 kinder-one·mission-one)는 구역 차례를 그대로 쓴다', () => {
     const ones = SITE_TEMPLATES.filter((t) => t.nav === 'onepage');

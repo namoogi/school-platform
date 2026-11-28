@@ -5,6 +5,7 @@ import { proposeFills, putProposal, type Proposal } from './site-autofill';
 import { readPlainText } from './readers';
 import { crawlSite, fetchImage } from './site-crawl';
 import { movePath, splitSubmenuPages } from './site-template-split';
+import { withExtras } from './site-template-extras';
 import type { TemplateFacets } from './site-template-facets';
 
 /**
@@ -72,7 +73,7 @@ const commonSlots = (): Slot[] => [
 
 const RAW_TEMPLATES: SiteTemplate[] = [
   {
-    key: 'notice', version: 7, name: '알림 중심형', theme: 'clear', langs: ['ko'],
+    key: 'notice', version: 8, name: '알림 중심형', theme: 'clear', langs: ['ko'],
     nav: 'side', first: 'board', contents: ['notice'],
     summary: '재학생 가정이 매일 찾는 알림·소식·학사일정·급식을 첫 화면에 둡니다.',
     fits: ['공립·지역 학교', '재학생 가정이 주 방문자', '공지가 많은 학교'], firstScreen: '알림 · 최근 소식 · 학사일정 · 급식',
@@ -129,7 +130,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'story', version: 8, name: '이야기형', theme: 'ivory', langs: ['ko'],
+    key: 'story', version: 9, name: '이야기형', theme: 'ivory', langs: ['ko'],
     nav: 'top', first: 'magazine', contents: ['story'],
     summary: '교육철학과 학교의 하루를 사진과 이야기로 보여 줍니다.',
     fits: ['사립·대안학교', '교육철학으로 알려지는 학교'], firstScreen: '큰 사진 · 교육철학 · 하루 이야기',
@@ -181,7 +182,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'admissions', version: 7, name: '입학 모집형', theme: 'bold', langs: ['ko', 'en'],
+    key: 'admissions', version: 8, name: '입학 모집형', theme: 'bold', langs: ['ko', 'en'],
     nav: 'top', first: 'landing', contents: ['admission'],
     summary: '예비 학부모가 차별점을 보고 문의·견학·지원으로 이어지게 합니다.',
     fits: ['신입생을 모집하는 사립·국제학교'], firstScreen: '차별점 3가지 · 입학 단추',
@@ -226,7 +227,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'project', version: 9, name: '프로젝트형', theme: 'studio', langs: ['ko'],
+    key: 'project', version: 10, name: '프로젝트형', theme: 'studio', langs: ['ko'],
     nav: 'top', first: 'gallery', contents: ['project'],
     summary: '학생 프로젝트와 작품을 사진 묶음으로 보여 주는 PBL 학교용입니다.',
     fits: ['PBL·프로젝트 중심 대안학교', '발표회·전시가 많은 학교'], firstScreen: '프로젝트 소개 · 발표회 소식',
@@ -271,7 +272,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'mission', version: 7, name: '사명·후원형', theme: 'lamp', langs: ['ko', 'en'],
+    key: 'mission', version: 8, name: '사명·후원형', theme: 'lamp', langs: ['ko', 'en'],
     nav: 'top', first: 'hero', contents: ['mission'],
     summary: '학교의 사명과 함께하는 방법(후원·봉사·기도)을 분명히 알립니다.',
     fits: ['기독교·선교 학교', '후원으로 운영되는 비영리 학교'], firstScreen: '사명 · 후원 단추 · 소식',
@@ -315,7 +316,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'international', version: 7, name: '국제·다국어형', theme: 'horizon', langs: ['en', 'ko', 'th'],
+    key: 'international', version: 8, name: '국제·다국어형', theme: 'horizon', langs: ['en', 'ko', 'th'],
     nav: 'top', first: 'landing', contents: ['international', 'admission'],
     summary: '여러 언어로 교육과정 경로와 입학 여정을 안내합니다.',
     fits: ['국제학교', '외국 가정·현지 가정을 함께 받는 학교'], firstScreen: '다국어 소개 · 문의 단추',
@@ -371,7 +372,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
   },
   {
     // 90차: 대표 3종의 유치원(골격 D 그래픽 마스크형) — 둥글게 오린 놀이 사진, 연령별 반, 하루 일과 시간 띠, 학부모 질문
-    key: 'kinder', version: 8, name: '유치원형', theme: 'play', langs: ['ko'],
+    key: 'kinder', version: 9, name: '유치원형', theme: 'play', langs: ['ko'],
     nav: 'top', first: 'hero', contents: ['kinder'],
     summary: '아이들의 하루와 반, 학부모가 궁금한 것을 사진과 함께 따뜻하게 보여 줍니다.',
     fits: ['유치원·어린이집', '초등 저학년 중심 학교'], firstScreen: '둥근 놀이 사진 · 우리 반 · 하루 일과',
@@ -450,7 +451,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
   },
   // ── 138차: 새 구조 템플릿(세 축 중 비어 있던 조합을 채운다, docs/research/site-structures-2026-11.md) ──
   {
-    key: 'portal', version: 3, name: '바로가기 포털형', theme: 'clear', langs: ['ko'],
+    key: 'portal', version: 4, name: '바로가기 포털형', theme: 'clear', langs: ['ko'],
     nav: 'side', first: 'tiles', contents: ['notice'],
     summary: '첫 화면을 바로가기 타일로 채워 학부모가 자주 찾는 곳(일정·급식·통신문·상담)에 한 번에 갑니다.',
     fits: ['학부모 문의가 많은 공립·대규모 학교', '찾는 메뉴가 늘 정해진 학교'], firstScreen: '바로가기 타일 · 알림 목록 · 이번 달 일정',
@@ -547,7 +548,7 @@ const RAW_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'guide', version: 2, name: '배움 안내형', theme: 'ivory', langs: ['ko'],
+    key: 'guide', version: 3, name: '배움 안내형', theme: 'ivory', langs: ['ko'],
     nav: 'side', first: 'magazine', contents: ['story', 'project'],
     summary: '교육과정·학년 단계·수업·학교생활을 옆 메뉴로 깊이 안내하는 책자 같은 홈페이지입니다.',
     fits: ['과정이 여러 갈래인 중·고등 대안학교', '수업을 자세히 알리고 싶은 학교'], firstScreen: '글 | 사진 반반 · 과정 카드 · 소식',
@@ -592,9 +593,11 @@ const withLayout = (t: SiteTemplate): SiteTemplate => (t.nav === 'top' ? t : {
   ...t, pages: t.pages.map((p) => (p.key === 'home' ? { ...p, content: { ...p.content, site: { ...p.content.site, layout: t.nav as 'side' | 'onepage' } } } : p)) });
 export const SITE_TEMPLATES: SiteTemplate[] = RAW_TEMPLATES.map(withLayout).map((t) => {
   if (t.nav === 'onepage') return t;
-  const { pages, moves } = splitSubmenuPages(t.pages);
+  // 142차: 핵심 하위 쪽에 더할 구역(원본 쪽 끝에 붙임, site-template-extras.ts)
+  const source = withExtras(t.key, t.pages);
+  const { pages, moves } = splitSubmenuPages(source);
   const slots = t.slots.map((sl) => { const [page, path] = movePath(moves, sl.page, sl.path); return { ...sl, page, path }; });
-  return { ...t, pages, slots, source: t.pages };
+  return { ...t, pages, slots, source };
 });
 
 export function templateByKey(key: string) {
