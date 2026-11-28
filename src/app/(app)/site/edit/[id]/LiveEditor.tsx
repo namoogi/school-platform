@@ -258,10 +258,14 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
     note: () => t('site.edit.subpagesNote'),
   } : undefined;
   // 140차: 방문자 보기의 '하위 쪽 바로 가기·함께 보기' — 공개 화면과 같은 규칙(공개된 쪽, 실제 메뉴 구조). 지금 고치는 쪽은 편집 중인 판의 제목·상위 메뉴로 바꿔 끼운다
-  const navHere = [...frame.nav.filter((n) => n.key !== entry.key), { key: entry.key, title: content.title, parent: content.menu?.parent ?? null }];
+  // 메뉴에 싣지 않는 쪽(unlisted)은 공개 화면처럼 메뉴에 넣지 않고 '함께 보기'도 만들지 않는다
+  const listed = entry.kind === 'page' && !isHome && entry.visibility === 'public';
+  const navHere = listed
+    ? [...frame.nav.filter((n) => n.key !== entry.key), { key: entry.key, title: content.title, parent: content.menu?.parent ?? null }]
+    : frame.nav;
   // 틀(옆 메뉴)도 같은 메뉴 목록으로 그린다 — '함께 보기'를 뺄지와 옆 메뉴가 그려지는지가 어긋나지 않게
-  const frameHere = { ...frame, nav: isHome ? frame.nav : navHere };
-  const subpages = entry.kind === 'page' && !isHome
+  const frameHere = { ...frame, nav: navHere };
+  const subpages = listed
     ? subpagesOf(navHere, entry.key, { layout: effectiveLayout(frame.theme, ((isHome ? content.site : profile) ?? undefined)?.layout), hasNews: frame.has_news })
     : [];
 
