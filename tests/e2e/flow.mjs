@@ -413,7 +413,7 @@ try {
     assert.match(tasks, /문서 2건 발행/);
     assert.equal(await a.getAttribute('aside a[href="/home"]', 'aria-current'), 'page');
     await shot(a, '25-home.png');
-    // 133차: 메뉴를 펼쳐도 아이콘 자리(가로·세로)가 그대로여야 한다(선생님 "원래 아이콘 위치와 확장 시 위치가 달라진다")
+    // 139차: 메뉴를 펼쳐도 아이콘 자리(가로·세로)가 그대로여야 한다(선생님 "원래 아이콘 위치와 확장 시 위치가 달라진다")
     const iconSpots = () => a.$$eval('.sidebar .nav-item svg', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.left)}:${Math.round(r.top)}`; }));
     await a.mouse.move(1000, 450); await a.waitForTimeout(400);
     const folded = await iconSpots();
