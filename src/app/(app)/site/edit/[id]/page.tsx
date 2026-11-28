@@ -35,7 +35,8 @@ export default async function SiteEditPage({ params, searchParams }: { params: P
     slug: settings.public_slug, school: school.name, default_lang: settings.default_lang, langs: settings.langs, theme: settings.theme,
     title: settings.site_title, stories: school.modules.includes('stories') && live.some((e) => e.kind === 'story'),
     has_news: live.some((e) => e.kind === 'news'),
-    nav: live.filter((e) => e.kind === 'page' && e.key !== 'home').map((e) => ({ key: e.key, title: e.latest_title })),
+    // 140차: 상위 메뉴도 실어 틀의 옆 메뉴와 쪽의 '함께 보기'가 공개 화면과 같은 규칙으로 그려지게 한다
+    nav: live.filter((e) => e.kind === 'page' && e.key !== 'home').map((e) => ({ key: e.key, title: e.latest_title, parent: e.latest_parent })),
   };
   const news: NewsItem[] = live.filter((e) => e.kind === 'news').map((e) => ({ key: e.key, title: e.latest_title, published_at: e.updated_at }));
   const plain = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
