@@ -56,8 +56,13 @@ export function splitSubmenuPages(pages: SplitPage[]): { pages: SplitPage[]; mov
       out.push({ ...p, sort: (sort += 10), content: { ...p.content, blocks: [...blocks.map(withoutAnchor), ...tail] } });
       continue;
     }
-    const children = anchored.map(({ b, i }) => {
-      const anchor = (b as { anchor: string }).anchor;
+    // 142차: 같은 메뉴 주소를 단 구역들은 한 하위 쪽에 차례대로 모인다(첫 구역이 쪽 제목을 정한다)
+    const groups = new Map<string, { b: Block; i: number }[]>();
+    for (const x of anchored) {
+      const a = (x.b as { anchor: string }).anchor;
+      groups.set(a, [...(groups.get(a) ?? []), x]);
+    }
+    const children = [...groups].map(([anchor, members]) => {
       // 하위 쪽 주소는 늘 '상위-메뉴주소'다. 여러 템플릿을 한 학교에 쓰면 메뉴 주소(history 등)가 겹치는데, 상위를 붙이면
       // 다른 묶음의 쪽을 잘못 가리키지 않는다(같은 상위·같은 주소면 같은 자리라서 이미 있는 쪽을 그대로 쓴다)
       const base = `${p.key}-${anchor}`.slice(0, 60);
@@ -65,12 +70,14 @@ export function splitSubmenuPages(pages: SplitPage[]): { pages: SplitPage[]; mov
       for (let n = 2; taken.has(key); n++) key = `${base.slice(0, 57)}-${n}`;
       taken.add(key);
       hrefOf.set(`/p/${p.key}#${anchor}`, `/p/${key}`);
-      moves.set(`${p.key}:${i}`, [key, 0]);
       // 구역 제목은 쪽 제목이 된다. 구역 제목은 그대로 두고(표 설명·제목 구조), 쪽 제목과 같으면 화면이 보이는 제목만 감춘다(SiteRenderer).
       // 신청 칸은 제목이 없으면 기본 제목을 쓰므로 뗀다
-      const moved = withoutAnchor(b) as Block & { title?: LText };
-      const body = b.type === 'inquiry' ? (({ title: _t, ...r }) => { void _t; return r as Block; })(moved) : moved;
-      return { kind: 'page' as const, key, sort: 0, content: { title: titleOf(b) ?? p.content.title, blocks: [body, ...tailOf(p.content.title)], menu: { parent: p.key } } as Content };
+      const body = members.map(({ b, i }, k) => {
+        moves.set(`${p.key}:${i}`, [key, k]);
+        const moved = withoutAnchor(b) as Block & { title?: LText };
+        return b.type === 'inquiry' ? (({ title: _t, ...r }) => { void _t; return r as Block; })(moved) : moved;
+      });
+      return { kind: 'page' as const, key, sort: 0, content: { title: titleOf(members[0].b) ?? p.content.title, blocks: [...body, ...tailOf(p.content.title)], menu: { parent: p.key } } as Content };
     });
     // 상위 쪽: 메뉴 주소 없는 구역은 그대로 두고, 맨 앞에 하위 쪽 바로 가기를 둔다(상위 메뉴를 누른 사람이 길을 잃지 않게)
     const rest = blocks.map((b, i) => ({ b, i })).filter(({ b }) => !(b as { anchor?: string }).anchor);
