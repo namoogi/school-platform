@@ -2565,7 +2565,7 @@ label.check input { margin-top: 0.25em; }
 @media (hover: hover) and (min-width: 769px) {
   .sidebar { width: var(--sidebar-w); transition: width .16s ease, box-shadow .16s ease; }
   .sidebar:is(:hover, :has(.nav-item:focus-visible)) { width: 232px; box-shadow: var(--ds-shadow-3); overflow-x: hidden; transition-delay: .12s; }
-  /* 139차: 펼쳐도 아이콘·칸·묶음 구분의 자리는 접었을 때 그대로 둔다(선생님 "원래 아이콘 위치와 확장 시 위치가 달라진다").
+  /* 141차: 펼쳐도 아이콘·칸·묶음 구분의 자리는 접었을 때 그대로 둔다(선생님 "원래 아이콘 위치와 확장 시 위치가 달라진다").
      전체 이름은 레일 오른쪽 빈자리에 아이콘 높이에 맞춰 겹쳐 놓는다. 짧은 이름은 자리를 지키도록 투명하게만 둔다(접근 이름 유지) */
   .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-item { justify-items: start; }
   .sidebar:is(:hover, :has(.nav-item:focus-visible)) .nav-label { width: calc(var(--sidebar-w) - var(--nav-inset, calc(2 * var(--ds-space-1) + 4px))); }
