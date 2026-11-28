@@ -17,6 +17,7 @@
 | 15차 XLSX·DOCX·PDF 읽기 | 진행 | `round-15/file-readers` (PR #1 위에 쌓음) |
 | 16차 전체 관리자·라이선스·Google 로그인 | 진행 | `round-16/admin-auth`, [16차 결과](rounds/round-16.md) |
 | AI 분석 연결 (Claude API) | 결정 대기 · 유료 | 설계·비용 추정 후 승인 |
+| 학교 제작 구성·템플릿 나눔 + 크레딧 감면 (학사 ADR 0054 · 홈페이지 ADR 0053, 원장 하나) | 설계 완료 · 구현 전 · 크레딧 값·상한 결정 대기 | [139차](rounds/round-139.md) |
 
 ## 2. 로그인과 계정
 
