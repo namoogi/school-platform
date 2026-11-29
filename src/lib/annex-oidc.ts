@@ -90,10 +90,14 @@ export async function verifyJwt(token: string, issuer: string) {
 // ── 발급자 주소 ────────────────────────────────────────────
 /** 운영은 고정 주소. 미리보기·개발은 요청이 온 주소(그 배포의 문서를 그대로 쓰게) */
 export function issuerFor(req: Request): string {
+  return issuerForOrigin(new URL(req.url).origin);
+}
+/** 150차: 요청 객체가 없는 화면(관리 화면의 연결 글)도 OAuth 경로와 같은 발급자를 쓴다 */
+export function issuerForOrigin(origin: string): string {
   const env = process.env.ANNEX_OIDC_ISSUER?.replace(/\/+$/, '');
   if (env) return env;
   if (process.env.VERCEL_ENV === 'production') return PLATFORM_ORIGIN;
-  return new URL(req.url).origin;
+  return origin;
 }
 
 export function discovery(issuer: string) {
@@ -224,4 +228,14 @@ export async function updateAnnexApp(db: Db, schoolId: string, id: string, input
     `update public.annex_apps set name = $3, redirect_uris = $4, scopes = $5 where school_id = $1 and id = $2 returning ${ROW}`,
     [schoolId, id, name, redirectUris, scopes]);
   return toApp(r);
+}
+
+/** 150차: 앱별 최근 30일 창구 사용(건수·마지막 시각). 사람 이름은 싣지 않는다 */
+export type AnnexUse = { appId: string; scope: AnnexGatewayScope; calls: number; rows: number; last: string };
+export async function annexUsage(db: Db, schoolId: string): Promise<AnnexUse[]> {
+  const { rows } = await db.query(
+    `select app_id, scope, count(*)::int calls, coalesce(sum(row_count), 0)::int rows_total, max(created_at) last
+       from public.annex_app_uses where school_id = $1 and created_at > now() - interval '30 days'
+      group by app_id, scope order by max(created_at) desc`, [schoolId]);
+  return rows.map((r) => ({ appId: r.app_id, scope: r.scope, calls: r.calls, rows: r.rows_total, last: (r.last as Date).toISOString() }));
 }

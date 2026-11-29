@@ -98,7 +98,8 @@ export function schoolNav(t: T, school: { modules: string[]; isAdmin: boolean; i
     groups.push({ label: t('nav.group.work'), items: academic });
   }
   if (school.modules.includes('homepage')) groups.push({ label: t('nav.group.site'), items: [item(t, '/site', 'site')] });
-  if (school.isAdmin) groups.push({ label: t('nav.group.school'), items: [item(t, '/settings', 'settings')] });
+  // 150차(ADR 0057): 학교가 만든 별관 앱 등록은 학교 묶음에(학사·홈페이지 어느 쪽과도 잇는다)
+  if (school.isAdmin) groups.push({ label: t('nav.group.school'), items: [item(t, '/settings', 'settings'), item(t, '/apps', 'apps')] });
   if (school.isPlatformAdmin) groups.push(platformGroup(t));
   return groups;
 }

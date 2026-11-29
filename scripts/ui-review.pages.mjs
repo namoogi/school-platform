@@ -58,6 +58,7 @@ export const PAGES = {
   'template-kinder': { login: 'admin-a', states: Object.fromEntries(['home', 'classes', 'daily', 'admission'].map((p) => [p, `/templates/kinder?page=${p}`])) },
   'site-templates': { login: 'admin-a', states: { default: '/site/templates', story: '/site/templates/story', international: '/site/templates/international' } },
   settings: { login: 'admin-a', states: { default: '/settings' } },
+  apps: { login: 'admin-a', states: { empty: '/apps' } },
   requests: { login: 'admin-a', states: { default: '/requests' } },
   lab: { login: 'platform', states: { default: '/admin/lab', detail: firstLink('/admin/lab', '[data-testid=lab-items] a.item-title') } },
   control: { login: 'platform', states: { default: '/admin/control' } },

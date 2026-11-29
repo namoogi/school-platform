@@ -180,4 +180,12 @@ describe('사용 기록', () => {
     expect(tseen.rows[0].n).toBe(0);
     await expect(su.query(`delete from public.annex_app_uses where app_id = $1`, [app.id])).rejects.toThrow();
   });
+
+  it('150차 관리 화면 요약: 앱·창구별 건수(관리자), 교사는 0건', async () => {
+    const sum = await asUser(A.userId, (db) => ax.annexUsage(db, A.schoolId));
+    const roster = sum.find((u) => u.appId === app.id && u.scope === 'read:roster')!;
+    expect(roster.calls).toBeGreaterThan(1);
+    expect(roster.rows).toBeGreaterThan(1);
+    expect(await asUser(teacher, (db) => ax.annexUsage(db, A.schoolId))).toEqual([]);
+  });
 });

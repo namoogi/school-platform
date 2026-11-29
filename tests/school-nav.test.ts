@@ -8,13 +8,13 @@ const nav = (modules: string[], isAdmin = true) =>
 
 describe('학교 메뉴 묶음', () => {
   it('홈페이지만: 홈 · 홈페이지 · 학교(3개), 학사 묶음·학사 업무 이름 없음', () => {
-    expect(nav(['homepage'])).toEqual([['홈', ['/home']], ['홈페이지', ['/site']], ['학교', ['/settings']]]);
+    expect(nav(['homepage'])).toEqual([['홈', ['/home']], ['홈페이지', ['/site']], ['학교', ['/settings', '/apps']]]);
     const home = schoolNav(baseT, { modules: ['homepage'], isAdmin: true, isPlatformAdmin: false })[0].items[0];
     expect(home.title).toBe('홈 · 오늘의 업무');
   });
 
   it('홈페이지 + 자료: 자료 첨부·관리자 확인은 홈 묶음에', () => {
-    expect(nav(['homepage', 'intake'])).toEqual([['홈', ['/home', '/intake', '/review']], ['홈페이지', ['/site']], ['학교', ['/settings']]]);
+    expect(nav(['homepage', 'intake'])).toEqual([['홈', ['/home', '/intake', '/review']], ['홈페이지', ['/site']], ['학교', ['/settings', '/apps']]]);
   });
 
   it('학사만: 홈 · 학사(관리자 9개) · 학교, 첫 메뉴는 오늘의 학사 업무', () => {
@@ -28,7 +28,7 @@ describe('학교 메뉴 묶음', () => {
     expect(nav(['intake', 'records', 'homepage']).map(([l]) => l)).toEqual(['홈', '학사', '홈페이지', '학교']);
   });
 
-  it('교사: 기록 마감·기록 요청·학교 설정이 없다', () => {
+  it('교사: 기록 마감·기록 요청·학교 설정·학교 앱이 없다', () => {
     const g = nav(['records', 'homepage'], false);
     expect(g.map(([l]) => l)).toEqual(['홈', '학사', '홈페이지']);
     expect(g[1][1]).not.toContain('/records');
