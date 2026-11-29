@@ -2728,7 +2728,7 @@ export const CATALOG = {
   'site.tpl.autofill.noMatch': '맞는 부분을 찾지 못했습니다. 칸을 직접 채우거나 학교 AI에게 맡겨 보세요.',
   'site.tpl.autofill.unfilled': '못 찾은 칸: {labels}',
   'site.tpl.autofill.agent': '학교 AI에게 맡기기',
-  'site.tpl.autofill.agentHelp': '홈페이지 → 설정 → AI 작업 공간에서 ‘쪽’ 종류(읽기·고치기)로 토큰을 발급해 학교 AI에 연결 글을 붙여 넣고, “템플릿 빈 칸을 학교 자료로 채워 줘”라고 맡기면 됩니다. 학교 AI는 GET /api/agent/templates로 빈 칸 안내를 읽고 쪽 새 판(시안)을 저장합니다.',
+  'site.tpl.autofill.agentHelp': '홈페이지 → AI 연결 탭에서 토큰을 발급해(기본이 홈페이지 전체) 학교 AI에 연결 글을 붙여 넣고, “템플릿 빈 칸을 학교 자료로 채워 줘”라고 맡기면 됩니다. 학교 AI는 GET /api/agent/templates로 빈 칸 안내를 읽고 쪽 새 판(시안)을 저장합니다.',
   'site.tpl.prop.byHeading': '제목으로 찾음',
   'site.tpl.prop.byWords': '본문 낱말로 찾음(확인 필요)',
   'site.tpl.prop.check': '확인 필요',

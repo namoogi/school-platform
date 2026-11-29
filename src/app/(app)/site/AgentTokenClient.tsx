@@ -218,9 +218,11 @@ export function AgentTokenPanel({ tokens, entries, stories, records = false, hom
   const [agent, setAgent] = useState('codex');
   const [days, setDays] = useState('7');
   const [extendDays, setExtendDays] = useState('365');
-  const [kinds, setKinds] = useState<string[]>([kindChoices[0]]);
+  // 155차(2026-11-29 사용자 지시 '홈페이지에서 발급한 토큰은 홈페이지 전체 수정·저장·삭제가 가능해야'): 기본 범위 = 홈페이지 전체
+  // (쪽·소식·동화 모든 주소 + 읽기·올리기·만들기·고치기·보관·공개). 자동 공개만 따로 고른다. 좁히려면 아래에서 빼면 된다.
+  const [kinds, setKinds] = useState<string[]>(() => (homepage ? kindChoices.filter((k) => k !== 'package') : kindChoices.slice(0, 1)));
   const [keys, setKeys] = useState<string[]>([]);
-  const [perms, setPerms] = useState<string[]>(['read', 'upload', 'edit']);
+  const [perms, setPerms] = useState<string[]>(['read', 'upload', 'create', 'edit', 'archive', 'publish']);
   const [issued, setIssued] = useState<{ token: string; agent: string; scope: Scope } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

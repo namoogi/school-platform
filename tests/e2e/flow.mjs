@@ -1037,6 +1037,10 @@ try {
     await h.goto(`${BASE}/site?box=ai`);
     // 36차: AI 작업 공간 — 종류(동화) × 항목(after-rain) × 권한(기본: 읽기·파일 올리기·시안 저장), 에이전트 Codex
     assert.match(await h.textContent('[data-testid=agent-tokens] h2'), /AI 작업 공간/);
+    // 155차: 기본 범위는 홈페이지 전체(쪽·소식·동화 + 만들기·고치기·보관·공개). 이 단계는 좁힌 토큰을 시험하므로 동화·읽기·올리기·고치기만 남긴다
+    for (const k of ['쪽', '소식']) await h.uncheck(`[data-testid=agent-token-kinds] label:text-is("${k}") input`);
+    for (const p of ['만들기', '보관']) await h.uncheck(`[data-testid=agent-token-perms] label:text-is("${p}") input`);
+    await h.uncheck('[data-testid=agent-token-perms] label:has-text("지시하면") input');
     await h.check('[data-testid=agent-token-keys] label:has-text("/after-rain") input');
     await h.click('[data-testid=agent-token-issue]');
     const token = (await h.textContent('[data-testid=agent-token-value]')).trim();

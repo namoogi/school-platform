@@ -2635,7 +2635,7 @@
   "site.tpl.autofill.noMatch": "No matching text found. Fill in the fields yourself or hand it to the school AI.",
   "site.tpl.autofill.unfilled": "Fields not found: {labels}",
   "site.tpl.autofill.agent": "Hand off to the school AI",
-  "site.tpl.autofill.agentHelp": "In Website → Settings → AI workspace, issue a token of type ‘page’ (read and edit), paste the connection text into the school AI, and ask it to “fill the template's empty fields from school files.” The school AI reads the field guide from GET /api/agent/templates and saves new draft versions of the pages.",
+  "site.tpl.autofill.agentHelp": "In Website → AI connection tab, issue a token (the default covers the whole website), paste the connection text into the school AI, and ask it to “fill the template's empty fields from school files.” The school AI reads the field guide from GET /api/agent/templates and saves new draft versions of the pages.",
   "site.tpl.prop.byHeading": "Found by heading",
   "site.tpl.prop.byWords": "Found by body keywords (check needed)",
   "site.tpl.prop.check": "Check needed",
