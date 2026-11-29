@@ -191,6 +191,16 @@ describe('로그인 공유', () => {
   });
 });
 
+describe('발급자 주소', () => {
+  it('150차: 화면용 issuerForOrigin 도 같은 규칙(설정값 우선, 없으면 지금 주소)', () => {
+    expect(ax.issuerForOrigin('http://localhost:3000')).toBe(ISS);
+    const saved = process.env.ANNEX_OIDC_ISSUER;
+    delete process.env.ANNEX_OIDC_ISSUER;
+    try { expect(ax.issuerForOrigin('https://preview.example.test')).toBe('https://preview.example.test'); }
+    finally { process.env.ANNEX_OIDC_ISSUER = saved; }
+  });
+});
+
 describe('서명 키', () => {
   it('같은 비밀값이면 같은 키, 다르면 다른 키. 남의 키로 서명한 토큰은 거부', () => {
     const k1 = ax.deriveSigningKey('a'.repeat(40));

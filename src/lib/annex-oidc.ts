@@ -90,10 +90,14 @@ export async function verifyJwt(token: string, issuer: string) {
 // ── 발급자 주소 ────────────────────────────────────────────
 /** 운영은 고정 주소. 미리보기·개발은 요청이 온 주소(그 배포의 문서를 그대로 쓰게) */
 export function issuerFor(req: Request): string {
+  return issuerForOrigin(new URL(req.url).origin);
+}
+/** 150차: 요청 객체가 없는 화면(관리 화면의 연결 글)도 OAuth 경로와 같은 발급자를 쓴다 */
+export function issuerForOrigin(origin: string): string {
   const env = process.env.ANNEX_OIDC_ISSUER?.replace(/\/+$/, '');
   if (env) return env;
   if (process.env.VERCEL_ENV === 'production') return PLATFORM_ORIGIN;
-  return new URL(req.url).origin;
+  return origin;
 }
 
 export function discovery(issuer: string) {

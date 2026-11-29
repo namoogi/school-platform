@@ -37,6 +37,8 @@ AI 연결 글 | 학교 AI(Claude Code·Codex)에게 붙여 넣는 안내 한 덩
   - 390 너비에서 가로 넘침이 없다.
 - 시험
   - `tests/annex-gateway.test.ts`: 사용 요약은 관리자에게만 보이고 교사는 0건이다.
+  - `tests/annex-oidc.test.ts`: 연결 글의 로그인 주소도 OAuth 경로와 같은 규칙(Codex 검토)
+- Codex 검토 반영: 연결 글에 로그인 범위(`openid profile`)와 학사 창구 허용을 나눠 적는다.
   - `tests/school-nav.test.ts`: 학교 묶음은 설정·학교 앱, 교사에게는 없다.
 
 ## 남은 일
