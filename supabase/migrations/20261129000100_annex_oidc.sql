@@ -83,7 +83,11 @@ language sql stable security definer set search_path = pg_catalog, public, pg_te
   union all
   (select a.kind, a.person_id from public.portal_accounts a
     where a.user_id = p_user and a.school_id = p_school and a.starts_on <= current_date
-      and (a.ends_on is null or a.ends_on >= current_date)
+      and (a.ends_on is null or a.ends_on > current_date) -- 열람 계약(private.portal_people)과 같이 끝낸 날부터 막는다
+      -- 보호자는 지금 법정 보호 관계가 있는 자녀가 있을 때만(열람 계약과 같은 조건)
+      and (a.kind = 'student' or exists (select 1 from public.guardian_links g
+            where g.school_id = a.school_id and g.guardian_person_id = a.person_id and g.legal_guardian
+              and g.starts_on <= current_date and (g.ends_on is null or g.ends_on > current_date)))
       and not exists (select 1 from public.memberships m where m.user_id = p_user and m.school_id = p_school)
     order by a.kind desc limit 1)
   limit 1

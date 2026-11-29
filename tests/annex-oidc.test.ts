@@ -130,6 +130,23 @@ describe('로그인 공유', () => {
     expect(claims.name).toBeUndefined();
   });
 
+  it('끝낸 열람 계정은 끝낸 날부터 거부(코드를 받은 뒤 끝내도 교환 거부), 보호 관계 없는 보호자도 거부', async () => {
+    const ended = await user('annex-ended@family.test');
+    const person = await asUser(A.userId, (db) => pp.addPerson(db, A.schoolId, { name: '별관 끝난 학생' }));
+    const { rows: [acc] } = await su.query(`insert into public.portal_accounts(school_id, kind, person_id, email, user_id, claimed_at, created_by)
+      values ($1, 'student', $2, 'annex-ended@family.test', $3, now(), $4) returning id`, [A.schoolId, person, ended, A.userId]);
+    const a = await authorize(ended);
+    expect(a.ok).toBe(true);
+    await su.query(`update public.portal_accounts set ends_on = current_date where id = $1`, [acc.id]);
+    expect((await exchange(a.code, a.v)).status).toBe(400);
+    expect(await authorize(ended)).toMatchObject({ ok: false, reason: 'member' });
+    const guard = await user('annex-guardian@family.test');
+    const gp = await asUser(A.userId, (db) => pp.addPerson(db, A.schoolId, { name: '별관 보호자' }));
+    await su.query(`insert into public.portal_accounts(school_id, kind, person_id, email, user_id, claimed_at, created_by)
+      values ($1, 'guardian', $2, 'annex-guardian@family.test', $3, now(), $4)`, [A.schoolId, gp, guard, A.userId]);
+    expect(await authorize(guard)).toMatchObject({ ok: false, reason: 'member' });
+  });
+
   it('그 학교 사람이 아니면 거부: 다른 학교 관리자, 소속 없는 사람', async () => {
     expect(await authorize(B.userId)).toMatchObject({ ok: false, reason: 'member' });
     expect(await authorize(stranger)).toMatchObject({ ok: false, reason: 'member' });
