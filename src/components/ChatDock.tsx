@@ -34,7 +34,7 @@ const KIND = new Set(['answer', 'directive', 'report', 'note', 'status']);
 const statusLabel = (t: Translate, s: string) => (s in STATUS ? t(`control.status.${s}` as MsgKey) : s);
 const topicLabel = (t: Translate, k: string) => t(`control.topic.${k}` as MsgKey);
 // 날짜는 화면 언어 형식으로. 시간대는 아직 서울 고정(학교 시간대 설정이 생기면 그것을 쓴다)
-const when = (s: string, lang: string) => new Date(s).toLocaleString(lang, { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const when = (s: string, lang: string, tz: string) => new Date(s).toLocaleString(lang, { timeZone: tz, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const POS_KEY = 'chatdock:rect';
 
 // failed: 서버가 오류 문구를 주지 않을 때 보일 글(화면 언어로 넘긴다)
@@ -253,7 +253,7 @@ function NewChat({ scope, q, data, onBack, onDone }: { scope: Scope; q: string; 
 }
 
 function Thread({ id, q, scope, onBack, onChange }: { id: string; q: string; scope: Scope; onBack: () => void; onChange: () => Promise<void> }) {
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const [r, setR] = useState<Request | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -297,13 +297,13 @@ function Thread({ id, q, scope, onBack, onChange }: { id: string; q: string; sco
       <ol className="chatdock-feed" ref={feed} aria-live="polite">
         {r.detail && <li className="chatdock-msg" data-author={r.author}><div className="chatdock-msg-head"><b>{t(r.kind === 'decision' ? 'chat.decisionRequest' : 'chat.detail')}</b></div><p>{r.detail}</p></li>}
         {r.messages.map((m) => m.kind === 'status' ? (
-          <li key={m.id} className="chatdock-event muted small-text">{t('chat.statusChange', { when: when(m.created_at, locale), who: m.author === 'user' ? who(m) : t('chat.session'), status: statusLabel(t, m.choice ?? '') })}</li>
+          <li key={m.id} className="chatdock-event muted small-text">{t('chat.statusChange', { when: when(m.created_at, locale, timeZone), who: m.author === 'user' ? who(m) : t('chat.session'), status: statusLabel(t, m.choice ?? '') })}</li>
         ) : (
           <li key={m.id} className="chatdock-msg" data-author={m.author} data-mine={m.mine || undefined}>
             <div className="chatdock-msg-head">
               <b>{who(m)}</b>
               {KIND.has(m.kind) && <span className="tag">{t(`chat.kind.${m.kind}` as MsgKey)}</span>}
-              <span className="muted num">{when(m.created_at, locale)}</span>
+              <span className="muted num">{when(m.created_at, locale, timeZone)}</span>
               {m.author === 'user' && m.deliver && <span className="muted small-text">{t(m.delivered_at ? 'chat.delivered' : r.status === 'pending' ? 'chat.afterApproval' : 'chat.waitingDelivery')}</span>}
             </div>
             {m.choice && <p><b>{t('chat.choice', { label: label(m.choice) })}</b></p>}

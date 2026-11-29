@@ -7,7 +7,7 @@ import type { MsgKey } from '@/lib/i18n/catalog';
 
 export function InquiriesClient({ inquiries }: { inquiries: Inquiry[] }) {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [days, setDays] = useState(365);
   const call = async (url: string, method: string, body: unknown) => {
@@ -30,7 +30,7 @@ export function InquiriesClient({ inquiries }: { inquiries: Inquiry[] }) {
                 <thead><tr><th scope="col">{t('site.inq.colReceived')}</th><th scope="col">{t('site.inq.colKind')}</th><th scope="col">{t('common.name')}</th><th scope="col">{t('site.inq.colContact')}</th><th scope="col">{t('site.inq.colDate')}</th><th scope="col">{t('site.inq.colMessage')}</th><th scope="col">{t('site.inq.colStatus')}</th></tr></thead>
                 <tbody>{inquiries.map((i) => (
                   <tr key={i.id}>
-                    <td>{new Date(i.created_at).toLocaleDateString(locale)}</td>
+                    <td>{new Date(i.created_at).toLocaleDateString(locale, { timeZone })}</td>
                     <td>{t(`site.inq.kind.${i.kind}` as MsgKey)}</td>
                     <td>{i.name}</td>
                     <td>{i.contact}</td>

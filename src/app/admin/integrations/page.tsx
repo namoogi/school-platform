@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PLATFORM_TZ } from '@/lib/time';
 import { loadForPlatform } from '@/lib/page';
 import { overview } from '@/lib/admin';
 import { LINK_KINDS, listLinks, sessionPrompt } from '@/lib/devlinks';
@@ -75,7 +76,7 @@ const TOKEN_KINDS = ['story', 'page', 'news'];
 
 /** 38차(ADR 0014): 모든 학교의 AI 작업 공간 토큰 — 연례 점검(만료 임박 · 오래 안 쓴 무기한) */
 function AgentTokensOverview({ tokens, t, locale }: { tokens: Awaited<ReturnType<typeof platformAgentTokens>>; t: Translate; locale: string }) {
-  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(locale) : '—');
+  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(locale, { timeZone: PLATFORM_TZ }) : '—');
   const { soon, stale } = tokenAlerts(tokens);
   const flag = (id: string) => (soon.some((x) => x.id === id) ? t('integ.soon') : stale.some((x) => x.id === id) ? t('integ.stale') : null);
   return (

@@ -193,7 +193,7 @@ function clean(v: unknown): unknown {
   return v;
 }
 const norm = (c: Content) => JSON.stringify(clean(c));
-const when = (d: string, locale: string) => new Date(d).toLocaleString(locale, { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const when = (d: string, locale: string, tz: string) => new Date(d).toLocaleString(locale, { timeZone: tz, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 function LangFields({ value, onChange, langs, label, multiline }: { value: LText | undefined; onChange: (v: LText) => void; langs: Lang[]; label: string; multiline?: boolean }) {
   return (
@@ -248,7 +248,7 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
   /** 126차(ADR 0046): 상위 메뉴로 고를 수 있는 쪽(이 쪽·홈 제외) */ menuParents?: { key: string; title: string }[];
 }) {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const latest = detail.versions[0];
   const [content, setContent] = useState<Content>(() => structuredClone(latest.content));
   const [assets, setAssets] = useState(initialAssets);
@@ -423,7 +423,7 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
         <ol className="version-list">
           {detail.versions.map((v) => (
             <li key={v.id}>
-              <span><b>{t('common.version', { v: v.version })}</b> · {when(v.created_at, locale)}{v.note ? ` · ${v.note}` : ''}{v.id === detail.liveVersionId && <> · <span className="badge" data-tone="success">{t('site.status.live')}</span></>}</span>
+              <span><b>{t('common.version', { v: v.version })}</b> · {when(v.created_at, locale, timeZone)}{v.note ? ` · ${v.note}` : ''}{v.id === detail.liveVersionId && <> · <span className="badge" data-tone="success">{t('site.status.live')}</span></>}</span>
               <span className="actions">
                 <Link className="btn btn-ghost btn-sm" href={`/site/preview/${detail.entry.id}?v=${v.version}`} target="_blank">{t('site.entry.preview')}</Link>
                 {canPublish && v.id !== detail.liveVersionId && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run(() => publishVersion(v.id), t('site.entry.publishedVersion', { v: v.version }))}>{t('site.entry.publishThis')}</button>}

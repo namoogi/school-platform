@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { todayIn } from '@/lib/time';
 import { loadForPage } from '@/lib/page';
 import { listPeople, listSchoolLevels, nameHistory } from '@/lib/people';
 import { enrolledToday, personEnrollments } from '@/lib/academics';
@@ -25,7 +26,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const admin = school.isAdmin;
   const { t } = await getI18n(uiLang, school.locale);
   const statusLabel = (s: string) => (STATUSES.includes(s) ? t(`enroll.status.${s}` as MsgKey) : s);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn(school.timeZone);
   return (
     <>
       <PageHeader title={t('nav.people.title')} crumbs={[{ label: t('intake.crumb') }, { label: t('nav.people.title') }]}

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { applyPersonalTimeZone } from '@/lib/services';
+import { PLATFORM_TZ } from '@/lib/time';
 import { asUser } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
 import { portalDocument } from '@/lib/portal';
@@ -14,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function MyDocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const userId = await requireUser();
   const { id } = await params;
-  const { doc, uiLang } = await asUser(userId, async (db) => ({ doc: await portalDocument(db, id), uiLang: await userLang(db) }));
+  const { doc, uiLang } = await asUser(userId, async (db) => { await applyPersonalTimeZone(db); return { doc: await portalDocument(db, id), uiLang: await userLang(db) }; });
   const i18n = await getI18n(uiLang);
   const { t, locale } = i18n;
   const c = doc.content as { title?: string };
@@ -24,7 +26,7 @@ export default async function MyDocumentPage({ params }: { params: Promise<{ id:
       <header className="portal-top"><Link href="/my">{t('my.back')}</Link></header>
       <main className="content-inner content-narrow portal-main" id="main">
         <PageHeader title={c.title ?? t('recdoc.title')} crumbs={[{ label: t('my.title') }, { label: t('recdoc.title') }]}
-          description={t('my.docDesc', { when: new Date(doc.published_at).toLocaleDateString(locale, { timeZone: 'Asia/Seoul' }), hash: doc.sha256.slice(0, 12) })}
+          description={t('my.docDesc', { when: new Date(doc.published_at).toLocaleDateString(locale, { timeZone: PLATFORM_TZ }), hash: doc.sha256.slice(0, 12) })}
           actions={<PrintButton />} />
         <div className="paper-wrap" data-testid="my-document"><div className="paper"><RecordDocumentView content={doc.content as Record<string, unknown>} /></div></div>
       </main>
