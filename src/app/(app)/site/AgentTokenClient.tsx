@@ -204,11 +204,15 @@ function InstructionCopy({ t, school }: { t: TokenRow; school: School }) {
   );
 }
 
-export function AgentTokenPanel({ tokens, entries, stories, records = false, school }: { tokens: TokenRow[]; entries: Entry[]; stories: boolean; records?: boolean; school: School }) {
+export function AgentTokenPanel({ tokens, entries, stories, records = false, homepage = true, school }: {
+  tokens: TokenRow[]; entries: Entry[]; stories: boolean; records?: boolean;
+  /** 153차: 홈페이지 기능이 없으면(학사만 쓰는 학교, /packages 에서 엶) 꾸러미 종류만 고른다 */
+  homepage?: boolean; school: School;
+}) {
   const router = useRouter();
   const { t: tr, locale } = useI18n();
   // 61차 F5: 학사 꾸러미(정의 만들기·새 판) — 학사 문서실 라이선스가 있을 때. 켜기는 관리자가 /packages 에서 한다
-  const kindChoices = [...(stories ? ['story', 'page', 'news'] : ['page', 'news']), ...(records ? ['package'] : [])];
+  const kindChoices = [...(!homepage ? [] : stories ? ['story', 'page', 'news'] : ['page', 'news']), ...(records ? ['package'] : [])];
   const [label, setLabel] = useState(() => tr('site.token.defaultLabel'));
   const [agent, setAgent] = useState('codex');
   const [days, setDays] = useState('7');
