@@ -3450,6 +3450,19 @@ export const CATALOG = {
   // 홈페이지 학교 앱 블록(151차) 저장 확인
   'err.annexBlockUnknown': '\'학교 앱\' 블록의 앱이 이 학교에 등록돼 있지 않거나 보관되었습니다. 다른 앱을 고르거나 블록을 지워 주세요.',
   'db.annexNoSchool': 'annex: 학교를 확인할 수 없습니다.',
+  // 토큰 점검·개선(152차)
+  'site.token.connect.where': '토큰을 어디에 둘까요?',
+  'site.token.connect.where.env': 'AI 환경 설정에 따로(추천)',
+  'site.token.connect.where.envHint': '대화 기록에 토큰이 남지 않습니다. 아래 곳에 \'토큰만 복사\'로 넣고, 연결 글은 대화에 붙입니다.',
+  'site.token.connect.where.chat': '연결 글에 함께',
+  'site.token.connect.where.chatHint': '붙여 넣기 한 번으로 끝나지만, 토큰이 AI 대화 기록에 남습니다. 짧은 기한(7·30일) 토큰에 씁니다.',
+  'site.token.connect.longLived': '이 토큰은 90일 넘게(또는 무기한) 쓰입니다. 대화 기록이 새면 그동안 계속 쓰일 수 있으니 \'AI 환경 설정에 따로\'를 권합니다.',
+  // 토큰 점검·개선(152차) 학교 앱 비밀값
+  'apps.rotate': '비밀값 다시 만들기',
+  'apps.rotate.confirm': '\'{app}\'의 비밀값을 다시 만들까요? 옛 비밀값은 바로 통하지 않으니, 새 값을 앱 서버의 비밀 설정에 곧바로 바꿔 넣어야 합니다. 앱 번호와 홈페이지 블록은 그대로입니다.',
+  'apps.rotated.title': '{app} 비밀값을 다시 만들었습니다',
+  'apps.secretRotatedAt': '{at}에 다시 만듦(값은 그때 한 번만 보였습니다)',
+  'db.annexSecretRotateOnly': 'annex_apps: 비밀값은 다시 만들기로만 바꿉니다.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

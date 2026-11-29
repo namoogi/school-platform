@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildConnectText, GUIDE_URL, type ConnectInput } from '@/lib/agent-connect';
+import { buildConnectText, envSteps, GUIDE_URL, type ConnectInput } from '@/lib/agent-connect';
 
 const TOKEN = `agt_${'a1'.repeat(32)}`;
 const base: ConnectInput = {
@@ -21,6 +21,18 @@ describe('AI 연결 글 (ADR 0022)', () => {
     expect(t).not.toMatch(/agt_/);
     expect(t).not.toContain('export SCHOOL_AGENT_TOKEN');
     expect(t).toMatch(/환경 변수 SCHOOL_AGENT_TOKEN 에 있다/);
+  });
+
+  it('152차: 환경에 따로(env)면 발급 직후라도 토큰 원문을 싣지 않고, Claude Code는 네트워크 비밀값 안내', () => {
+    const c = buildConnectText({ ...base, ai: 'claude-code', delivery: 'env' });
+    expect(c).not.toContain(TOKEN);
+    expect(c).toMatch(/네트워크 비밀값\(호스트 onschools\.vercel\.app, 머리 x-agent-token\)/);
+    expect(c).toMatch(/대화로 달라고 하지 말고/);
+    const x = buildConnectText({ ...base, delivery: 'env' });
+    expect(x).not.toContain(TOKEN);
+    expect(x).toMatch(/환경 변수 SCHOOL_AGENT_TOKEN 에 있다/);
+    expect(envSteps('claude-code', 'onschools.vercel.app').join('\n')).toMatch(/머리 x-agent-token/);
+    expect(envSteps('codex', 'h').join('\n')).toMatch(/SCHOOL_AGENT_TOKEN/);
   });
 
   it('학교·공개 주소·API 주소·머리·base_version·409·안내 문서가 들어간다', () => {

@@ -151,13 +151,15 @@ export function idClaims(issuer: string, clientId: string, who: Identity) {
 export type AnnexApp = {
   id: string; name: string; origin: string; redirectUris: string[]; clientId: string;
   scopes: AnnexGatewayScope[]; status: 'active' | 'archived'; createdAt: string; archivedAt: string | null;
+  /** 152차: 비밀값을 마지막으로 다시 만든 시각 */ secretRotatedAt: string | null;
 };
 
-const ROW = 'id, name, origin, redirect_uris, client_id, scopes, status, created_at, archived_at';
+const ROW = 'id, name, origin, redirect_uris, client_id, scopes, status, created_at, archived_at, secret_rotated_at';
 const toApp = (r: Record<string, unknown>): AnnexApp => ({
   id: r.id as string, name: r.name as string, origin: r.origin as string, redirectUris: r.redirect_uris as string[],
   clientId: r.client_id as string, scopes: (r.scopes as AnnexGatewayScope[]) ?? [], status: r.status as AnnexApp['status'],
   createdAt: (r.created_at as Date).toISOString(), archivedAt: r.archived_at ? (r.archived_at as Date).toISOString() : null,
+  secretRotatedAt: r.secret_rotated_at ? (r.secret_rotated_at as Date).toISOString() : null,
 });
 
 /** 앱 주소: https(또는 개발용 http://localhost) 의 출처만 */
@@ -220,6 +222,14 @@ export async function updateAnnexApp(db: Db, schoolId: string, id: string, input
     return toApp(r);
   }
   if (cur.status !== 'active') throw new ValidationError('err.annexAppArchived');
+  // 152차: 비밀값 다시 만들기 — 같은 앱 번호, 옛 비밀값은 바로 무효. 새 원문은 이 응답에서 한 번만
+  if (input.rotateSecret === true) {
+    const clientSecret = `anxs_${crypto.randomBytes(32).toString('hex')}`;
+    const { rows: [r] } = await db.query(
+      `update public.annex_apps set client_secret_sha256 = $3, secret_rotated_at = now()
+        where school_id = $1 and id = $2 returning ${ROW}`, [schoolId, id, sha256hex(clientSecret)]);
+    return { app: toApp(r), clientSecret };
+  }
   const name = input.name === undefined ? cur.name : (typeof input.name === 'string' ? input.name.trim() : '');
   if (!name || name.length > 80) throw new ValidationError('err.annexName');
   const redirectUris = input.redirectUris === undefined ? cur.redirect_uris : normalizeRedirects(cur.origin, input.redirectUris);

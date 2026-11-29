@@ -8,7 +8,7 @@ import { useI18n } from '@/components/I18nProvider';
 import type { MsgKey } from '@/lib/i18n/catalog';
 import type { Vars } from '@/lib/i18n/format';
 import { Field } from '@/components/Field';
-import { AI_LABEL, buildConnectText, type AiKind } from '@/lib/agent-connect';
+import { AI_LABEL, buildConnectText, envSteps, type AiKind } from '@/lib/agent-connect';
 
 /**
  * 34차 외부 작업 토큰(ADR 0012) → 36차 'AI 작업 공간'(ADR 0013).
@@ -115,9 +115,11 @@ const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x
 type School = { name: string; slug: string | null };
 type Scope = { kinds: string[]; keys: string[] | null; perms: string[]; expiresAt: string | null };
 const aiOf = (k: string): AiKind => (k === 'codex' || k === 'claude-code' ? k : 'other');
-const connectText = (ai: AiKind, school: School, scope: Scope, token: string | null, who: { operator?: string; session?: string } = {}) => buildConnectText({
-  ai, schoolName: school.name, publicSlug: school.slug, baseUrl: window.location.origin, token, ...scope, ...who,
+const connectText = (ai: AiKind, school: School, scope: Scope, token: string | null, who: { operator?: string; session?: string } = {}, delivery: 'chat' | 'env' = 'chat') => buildConnectText({
+  ai, schoolName: school.name, publicSlug: school.slug, baseUrl: window.location.origin, token, ...scope, ...who, delivery,
 });
+/** 152차: 오래 가는 토큰(90일 넘게·무기한)은 대화 기록에 남지 않게 '환경에 따로'를 먼저 고른다 */
+const longLived = (expiresAt: string | null) => !expiresAt || new Date(expiresAt).getTime() - Date.now() > 91 * 86400000;
 
 /** 46차 'AI 연결'(ADR 0022): 발급 직후 — AI 종류를 고르면 지시문 + 토큰이 든 붙여넣기 글 하나 */
 function ConnectBox({ token, agent, scope, school }: { token: string; agent: string; scope: Scope; school: School }) {
@@ -126,7 +128,8 @@ function ConnectBox({ token, agent, scope, school }: { token: string; agent: str
   const [copied, setCopied] = useState<'all' | 'token' | 'fail' | null>(null);
   const [operator, setOperator] = useState('');
   const [session, setSession] = useState('');
-  const text = connectText(ai, school, scope, token, { operator, session });
+  const [delivery, setDelivery] = useState<'chat' | 'env'>(longLived(scope.expiresAt) ? 'env' : 'chat');
+  const text = connectText(ai, school, scope, token, { operator, session }, delivery);
   const copy = async (what: 'all' | 'token') => setCopied((await copyText(what === 'all' ? text : token)) ? what : 'fail');
   return (
     <div className="banner" data-tone="warning" role="region" aria-label={t('site.token.connect.title')} data-testid="agent-connect">
@@ -139,6 +142,21 @@ function ConnectBox({ token, agent, scope, school }: { token: string; agent: str
             <label key={k} className="radio"><input type="radio" name="agent-connect-ai" checked={ai === k} onChange={() => { setAi(k); setCopied(null); }} />{agentLabel(t, k)}</label>
           ))}
         </div>
+      </fieldset>
+      <fieldset data-testid="agent-connect-delivery">
+        <legend>{t('site.token.connect.where')}</legend>
+        <div className="stack" style={{ gap: 4 }}>
+          <label className="radio"><input type="radio" name="agent-connect-delivery" checked={delivery === 'env'} onChange={() => { setDelivery('env'); setCopied(null); }} />
+            <span><b>{t('site.token.connect.where.env')}</b> <span className="fine">{t('site.token.connect.where.envHint')}</span></span></label>
+          <label className="radio"><input type="radio" name="agent-connect-delivery" checked={delivery === 'chat'} onChange={() => { setDelivery('chat'); setCopied(null); }} />
+            <span><b>{t('site.token.connect.where.chat')}</b> <span className="fine">{t('site.token.connect.where.chatHint')}</span></span></label>
+        </div>
+        {delivery === 'chat' && longLived(scope.expiresAt) && <p className="ui-error" role="note" data-testid="agent-connect-longlived">{t('site.token.connect.longLived')}</p>}
+        {delivery === 'env' && (
+          <ol className="fine" data-testid="agent-connect-env-steps">
+            {envSteps(ai, window.location.host).map((line, i) => <li key={i}>{line.trim()}</li>)}
+          </ol>
+        )}
       </fieldset>
       <div className="row-wrap">
         <Field label={t('site.token.connect.operator')} hint={t('site.token.connect.operatorHint')}>
@@ -162,9 +180,7 @@ function ConnectBox({ token, agent, scope, school }: { token: string; agent: str
           {copied === 'all' ? t('site.token.connect.copiedAll') : copied === 'token' ? t('site.token.connect.copiedToken') : copied === 'fail' ? t('site.token.connect.copyFail') : ''}
         </span>
       </div>
-      <p className="fine" data-testid="agent-connect-risk">
-        {t('site.token.connect.risk')}
-      </p>
+      {delivery === 'chat' && <p className="fine" data-testid="agent-connect-risk">{t('site.token.connect.risk')}</p>}
       <details>
         <summary>{t('site.token.connect.showToken')}</summary>
         <p><code data-testid="agent-token-value" style={{ wordBreak: 'break-all' }}>{token}</code></p>
