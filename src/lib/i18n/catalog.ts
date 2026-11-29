@@ -2161,17 +2161,13 @@ export const CATALOG = {
   'site.new.story': '새 성품 동화',
   'site.home.title': '학교 홈페이지',
   'site.home.lead': '고칠 때마다 새 판으로 쌓이고, 방문자에게는 공개한 판만 보입니다. 공개·내림은 학교 관리자가 합니다.',
-  'site.home.templates': '템플릿 둘러보기',
   'site.home.inquiries': '방문·상담 신청',
-  'site.home.inquiriesWithNew': '방문·상담 신청 · 새 {n}건',
   'site.home.openPublic': '공개 홈페이지 열기',
-  'site.home.closedBadge': '홈페이지 닫힘',
   'site.home.boxesNav': '홈페이지 함',
   'site.home.settings': '설정',
   'site.home.open': '열림',
   'site.home.closed': '닫힘',
   'site.home.listAria': '목록',
-  'site.home.settingsHint': '홈페이지 주소·언어·이름을 정하고 열거나 닫습니다.',
   'site.home.unlisted': '숨은 주소',
   'site.home.rowLiveEdit': '화면',
   'site.home.rowLiveEditSr': '에서 고치기: {title}',
@@ -2180,8 +2176,6 @@ export const CATALOG = {
   'site.home.archiveBox': '보관함 {n}',
   'site.home.archived': '보관함',
   'site.home.editAria': '편집',
-  'site.home.settingsAdminOnly': '설정은 학교 관리자가 합니다',
-  'site.home.settingsAdminOnlyBody': '시안 만들기와 고치기는 교사도 할 수 있습니다.',
   'site.home.viewSwitch': '고치는 방식',
   'site.home.editByField': '항목별로 고치기',
   'site.home.editOnScreen': '화면에서 고치기',
@@ -2268,7 +2262,6 @@ export const CATALOG = {
   'site.entry.publishedVersion': '{v}판을 공개했습니다.',
   'site.entry.publishThis': '이 판 공개',
   'site.entry.historyNote': '판과 공개 기록은 지우거나 고칠 수 없습니다. 예전 판으로 되돌리려면 그 판을 다시 공개하세요.',
-  'site.settings.title': '홈페이지 설정',
   'site.settings.slug': '주소 이름',
   'site.settings.slugPlaceholder': '이름',
   'site.settings.slugExample': '예: rungarunsuksa',
@@ -3365,7 +3358,6 @@ export const CATALOG = {
   // 홈페이지 화면 편집 바로가기
   'admin.siteEdit': '홈페이지 편집',
   'admin.siteEditSr': ': {school}',
-  'site.home.editHomeOnScreen': '첫 화면을 화면에서 고치기',
   // 홈페이지 템플릿 자동 예시(146차)
   'site.tpl.detail.autoSampleNote': '자동으로 채운 예시 글로 보여 드립니다. 시작하면 예시 글이 아니라 [ ] 안내 자리가 들어갑니다.',
   'site.tpl.live.autoSampleNote': '자동으로 채운 예시입니다.',
@@ -3495,6 +3487,18 @@ export const CATALOG = {
   'module.typography.desc': '학교별 다국어 서체·행간을 정해 문서에 적용합니다. (준비 중)',
   'module.exchange.name': '학교 간 교류',
   'module.exchange.desc': '학교 사이의 교육 교류와 자료 공유. (준비 중)',
+  // 홈페이지 관리 탭(155차)
+  'site.hub.edit': '홈페이지 수정',
+  'site.hub.templates': '템플릿',
+  'site.hub.ai': 'AI 연결',
+  'site.settings.group.basic': '기본 정보',
+  'site.settings.group.langs': '언어',
+  'site.settings.group.design': '디자인',
+  'site.settings.group.designHint': '디자인을 바꾸면 글과 사진은 그대로 두고 모양만 바뀝니다. 템플릿 탭에서 미리 볼 수 있습니다.',
+  'site.settings.group.publish': '공개',
+  // 홈페이지 관리 탭(155차)
+  'site.home.pagePickTitle': '쪽 내용은 \'홈페이지 수정\'에서 고칩니다',
+  'site.home.pagePickBody': '화면을 보며 글·사진·구역을 바로 고칩니다. 이 탭에서는 쪽을 새로 만들고, 주소·메뉴 위치·숨김을 정하고, 보관합니다. 목록에서 쪽을 고르면 항목별로 고칠 수도 있습니다.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

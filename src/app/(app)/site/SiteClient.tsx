@@ -81,35 +81,52 @@ export function SiteSettingsForm({ initial, schoolName, saved = false }: { initi
     return { ...x, langs, default_lang: langs.includes(x.default_lang) ? x.default_lang : (langs[0] ?? 'ko') };
   });
   return (
-    <form className="card site-form" onSubmit={save} data-testid="site-settings">
-      <h2>{t('site.settings.title')}</h2>
-      <Field label={t('site.settings.slug')} required hint={<>onschools.vercel.app/s/<b>{s.public_slug || t('site.settings.slugPlaceholder')}</b></>}>
-        <input value={s.public_slug} onChange={(e) => setS({ ...s, public_slug: e.target.value })} placeholder={t('site.settings.slugExample')} />
-      </Field>
-      <fieldset><legend>{t('site.settings.langs')}</legend>
-        <div className="row-wrap">{LANGS.map((l) => (
-          <label key={l} className="radio"><input type="checkbox" checked={s.langs.includes(l)} onChange={() => toggleLang(l)} /> {LANG_LABEL[l]}</label>))}</div>
-      </fieldset>
-      <label>{t('site.settings.defaultLang')}
-        <select value={s.default_lang} onChange={(e) => setS({ ...s, default_lang: e.target.value as Lang })}>
-          {s.langs.map((l) => <option key={l} value={l}>{LANG_LABEL[l]}</option>)}
-        </select>
-      </label>
-      {s.langs.map((l) => (
-        <label key={l}>{t('site.settings.siteTitle', { lang: LANG_LABEL[l] })}
-          <input value={s.site_title[l] ?? ''} onChange={(e) => setS({ ...s, site_title: { ...s.site_title, [l]: e.target.value } })} />
-        </label>
-      ))}
-      <label>{t('site.settings.theme')}
-        <select value={s.theme} onChange={(e) => setS({ ...s, theme: e.target.value as SiteTheme })} data-testid="site-theme">
-          {SITE_THEMES.map((x) => <option key={x.key} value={x.key}>{t(labelKey('theme', x.key))} — {t(labelKey('themeNote', x.key))}</option>)}
-        </select>
-      </label>
-      <label className="radio"><input type="checkbox" checked={s.is_open} onChange={(e) => setS({ ...s, is_open: e.target.checked })} /> {t('site.settings.isOpen')}</label>
-      {/* 91차(ADR 0036): 방문·상담 신청 — 쪽에 '방문·상담 신청' 블록을 넣고 이것을 켜면 방문자가 신청을 남긴다 */}
-      <label className="radio"><input type="checkbox" checked={s.inquiry_open} onChange={(e) => setS({ ...s, inquiry_open: e.target.checked })} data-testid="site-inquiry-open" /> {t('site.settings.inquiryOpen')}</label>
-      {msg && <p className="banner" data-tone={msg.tone} role="status">{msg.text}</p>}
-      <div className="form-actions"><button type="submit" className="btn btn-primary">{t('site.settings.save')}</button></div>
+    // 155차: 한 장짜리 긴 양식을 묶음별 카드(기본 정보 · 언어 · 디자인 · 공개)로 나눠 넓은 화면에서 두 줄로 놓는다. 저장은 한 번에
+    <form className="site-settings" onSubmit={save} data-testid="site-settings">
+      <div className="site-settings-grid">
+        <section className="card site-form">
+          <h2>{t('site.settings.group.basic')}</h2>
+          <Field label={t('site.settings.slug')} required hint={<>onschools.vercel.app/s/<b>{s.public_slug || t('site.settings.slugPlaceholder')}</b></>}>
+            <input value={s.public_slug} onChange={(e) => setS({ ...s, public_slug: e.target.value })} placeholder={t('site.settings.slugExample')} />
+          </Field>
+          {s.langs.map((l) => (
+            <label key={l}>{t('site.settings.siteTitle', { lang: LANG_LABEL[l] })}
+              <input value={s.site_title[l] ?? ''} onChange={(e) => setS({ ...s, site_title: { ...s.site_title, [l]: e.target.value } })} />
+            </label>
+          ))}
+        </section>
+        <section className="card site-form">
+          <h2>{t('site.settings.group.langs')}</h2>
+          <fieldset><legend>{t('site.settings.langs')}</legend>
+            <div className="row-wrap">{LANGS.map((l) => (
+              <label key={l} className="radio"><input type="checkbox" checked={s.langs.includes(l)} onChange={() => toggleLang(l)} /> {LANG_LABEL[l]}</label>))}</div>
+          </fieldset>
+          <label>{t('site.settings.defaultLang')}
+            <select value={s.default_lang} onChange={(e) => setS({ ...s, default_lang: e.target.value as Lang })}>
+              {s.langs.map((l) => <option key={l} value={l}>{LANG_LABEL[l]}</option>)}
+            </select>
+          </label>
+        </section>
+        <section className="card site-form">
+          <h2>{t('site.settings.group.design')}</h2>
+          <label>{t('site.settings.theme')}
+            <select value={s.theme} onChange={(e) => setS({ ...s, theme: e.target.value as SiteTheme })} data-testid="site-theme">
+              {SITE_THEMES.map((x) => <option key={x.key} value={x.key}>{t(labelKey('theme', x.key))} — {t(labelKey('themeNote', x.key))}</option>)}
+            </select>
+          </label>
+          <p className="fine muted">{t('site.settings.group.designHint')}</p>
+        </section>
+        <section className="card site-form">
+          <h2>{t('site.settings.group.publish')}</h2>
+          <label className="radio"><input type="checkbox" checked={s.is_open} onChange={(e) => setS({ ...s, is_open: e.target.checked })} /> {t('site.settings.isOpen')}</label>
+          {/* 91차(ADR 0036): 방문·상담 신청 — 쪽에 '방문·상담 신청' 블록을 넣고 이것을 켜면 방문자가 신청을 남긴다 */}
+          <label className="radio"><input type="checkbox" checked={s.inquiry_open} onChange={(e) => setS({ ...s, inquiry_open: e.target.checked })} data-testid="site-inquiry-open" /> {t('site.settings.inquiryOpen')}</label>
+        </section>
+      </div>
+      <div className="site-settings-save">
+        {msg && <p className="banner" data-tone={msg.tone} role="status">{msg.text}</p>}
+        <button type="submit" className="btn btn-primary">{t('site.settings.save')}</button>
+      </div>
     </form>
   );
 }

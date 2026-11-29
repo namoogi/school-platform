@@ -357,7 +357,7 @@ export function MigrateStart({ templates, site }: { templates: { key: string; na
             <textarea readOnly rows={8} value={agentText} aria-label={t('site.tpl.agent.label')} />
             <div className="form-actions">
               <button type="button" className="btn" onClick={async () => { try { await navigator.clipboard.writeText(agentText); setCopied(true); } catch { setCopied(false); } }}>{t('site.tpl.agent.copy')}</button>
-              <a className="btn btn-ghost" href="/site?box=settings">{t('site.tpl.agent.workspace')}</a>
+              <a className="btn btn-ghost" href="/site?box=ai">{t('site.tpl.agent.workspace')}</a>
               {copied && <span role="status" className="fine">{t('site.tpl.agent.copied')}</span>}
             </div>
           </details>
