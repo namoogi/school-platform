@@ -3501,6 +3501,16 @@ export const CATALOG = {
   'site.home.pagePickBody': '화면을 보며 글·사진·구역을 바로 고칩니다. 이 탭에서는 쪽을 새로 만들고, 주소·메뉴 위치·숨김을 정하고, 보관합니다. 목록에서 쪽을 고르면 항목별로 고칠 수도 있습니다.',
   // 학교 AI 연결 네트워크 안내(154차)
   'site.token.connect.claudeNetwork': 'Claude 클라우드 환경의 네트워크가 \'제한됨\'이면 플랫폼 주소가 막힙니다. 한 번만: 세션 제목 옆 환경 메뉴 → 편집 → 네트워크 액세스 → 허용된 도메인에 {host} 한 줄을 넣고 저장하세요. 그 환경의 다음 세션부터 바로 연결됩니다(막히면 AI가 이 변경을 승인 카드로 제안합니다).',
+  // AI 연결 통합 발급(157차)
+  'site.token.preset.legend': '범위',
+  'site.token.preset.all': '전체(홈페이지 + 학사)',
+  'site.token.preset.site': '홈페이지',
+  'site.token.preset.package': '학사(정의·꾸러미)',
+  'site.token.preset.hint': '전체 토큰은 홈페이지의 모든 쪽·소식·동화와 학사 정의·꾸러미를 함께 다룹니다. 학생 기록(성적·출결 등)은 어떤 토큰으로도 직접 바꾸지 않습니다.',
+  'apps.ai.title': 'AI 연결',
+  'apps.ai.lead': '학교에서 쓰는 앱마다, 또는 전부를 한 번에 AI에 맡기는 토큰을 발급합니다. 발급하면 나오는 AI 연결 글을 AI 대화창에 붙여 넣으세요.',
+  'apps.annex.title': '별관 앱',
+  'apps.annex.lead': '학교가 따로 만든 앱은 앱마다 자격(앱 비밀값)으로 이어집니다. 앱 비밀값은 그 앱의 서버 설정에만 넣습니다.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

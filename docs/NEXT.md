@@ -80,6 +80,7 @@
 - 135차: 여러 쪽 템플릿의 하위 메뉴는 별도 쪽(`site-template-split.ts`, 키 `상위-메뉴주소`). 같은 메뉴 주소의 구역은 한 하위 쪽에 모인다(142차).
 - 136차(ADR 0052): 세 축 분류 = 메뉴 구조(top·side·onepage) × 첫 화면 × 내용. 옆 메뉴형·한 쪽(따라오는 차례)은 `SiteProfile.layout`, 화면이 실제 쓰는 값은 `effectiveLayout(theme, layout, hidden)`(학사 기본·새벽빛은 늘 위 메뉴).
 - 138차: 새 구조 템플릿 4종 → 12종(포털·유치원 한 쪽·후원 한 쪽·배움 안내). 포털 첫 타일 사진(PR #249).
+- 157차: AI 연결 통합 발급(`/apps` 위 'AI 연결': 전체·홈페이지·학사 묶음, `AgentTokenPanel presets`) + 기존 홈페이지 토큰 전체 범위로 한 번 넓힘(마이그레이션 `20261129000600`, 이전 범위는 access_log `agent.token_widen`). 학생 기록 창구는 없음(ADR 0058).
 - 155차: 홈페이지 관리 화면 = 공통 머리(`SiteHub.tsx`, 주요 단추 '홈페이지 수정') + 위쪽 탭(쪽·소식·동화·방문·상담·템플릿·설정·AI 연결). 설정은 묶음 카드 4개, 토큰·지시문은 `?box=ai`. `/site/inquiries`·`/site/templates`도 같은 머리.
 - 146차: 미리보기 자동 예시(`site-template-autosample.ts`). 손으로 쓴 예시(`site-template-samples.ts`)가 없는 안내 자리는 자리 글·칸 이름·구역 꼴(숫자 띠·질문)로 규칙 채움. 예시 사전이 없는 템플릿(학교 제작 등)도 미리보기가 완성 모습. 적용(학교 쪽)에는 쓰지 않음. 사진 자리는 비워 둠.
 - 140차: 하위 쪽 끝 '함께 보기'(`subpages` 블록, 하위 쪽이면 형제 쪽; 옆 메뉴 묶음이 실제로 그려지면 뺌 — 판단은 `buildNavTree`) + 문의 안내, 빈 상위 쪽 여는 글. 공개 쪽·전체 미리보기·템플릿 상세·초안 미리보기·편집기가 모두 `subpages`를 넘긴다. 목록에 `latest_parent`·`live_title`·`live_parent`.

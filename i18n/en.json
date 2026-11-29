@@ -3413,5 +3413,14 @@
   "site.settings.group.publish": "Publishing",
   "site.home.pagePickTitle": "Edit page content in 'Edit homepage'",
   "site.home.pagePickBody": "Change text, photos and sections while seeing the page. Use this tab to add pages, set their address, menu position and visibility, or archive them. Pick a page from the list to edit it field by field.",
-  "site.token.connect.claudeNetwork": "If the Claude cloud environment's network is 'Limited', the platform address is blocked. Once: environment menu next to the session title → Edit → Network access → add {host} as a line under Allowed domains and save. Later sessions in that environment connect right away (if blocked, the AI proposes this change with an approval card)."
+  "site.token.connect.claudeNetwork": "If the Claude cloud environment's network is 'Limited', the platform address is blocked. Once: environment menu next to the session title → Edit → Network access → add {host} as a line under Allowed domains and save. Later sessions in that environment connect right away (if blocked, the AI proposes this change with an approval card).",
+  "site.token.preset.legend": "Scope",
+  "site.token.preset.all": "Everything (website + academics)",
+  "site.token.preset.site": "Website",
+  "site.token.preset.package": "Academics (definitions and packages)",
+  "site.token.preset.hint": "An all-access token covers every website page, news post and story plus academic definitions and packages. No token changes student records (grades, attendance) directly.",
+  "apps.ai.title": "AI connection",
+  "apps.ai.lead": "Issue a token that hands one app, or all of them at once, to your AI. Paste the AI connection text into your AI chat.",
+  "apps.annex.title": "Annex apps",
+  "apps.annex.lead": "Apps your school built separately connect with their own credential (app secret). Put the app secret only in that app's server settings."
 }
