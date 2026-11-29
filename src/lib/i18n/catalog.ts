@@ -3362,6 +3362,10 @@ export const CATALOG = {
   'nav.group.home': '홈',
   'nav.group.site': '홈페이지',
   'nav.home.titleGeneral': '홈 · 오늘의 업무',
+  // 홈페이지 화면 편집 바로가기
+  'admin.siteEdit': '홈페이지 편집',
+  'admin.siteEditSr': ': {school}',
+  'site.home.editHomeOnScreen': '첫 화면을 화면에서 고치기',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

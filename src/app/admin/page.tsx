@@ -76,7 +76,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               modules: (s.modules ?? []).map((k) => moduleName[k] ?? k).join(', '),
               monthly: won(s.monthly_estimate_krw),
               records: <>{s.sources} · {s.documents} · {s.open_questions ? <StatusBadge tone="warning">{s.open_questions}</StatusBadge> : 0}</>,
-              actions: <div className="actions"><EnterSchoolButton schoolId={s.id} /><SchoolActions schoolId={s.id} schoolName={s.name} status={s.status} period={period} /></div>,
+              actions: <div className="actions"><EnterSchoolButton schoolId={s.id} />{(s.modules ?? []).includes('homepage') && <Link className="btn btn-sm" href={`/site/open?school=${s.id}&kind=page&key=home`} data-testid="admin-site-edit">{t('admin.siteEdit')}<span className="sr-only">{t('admin.siteEditSr', { school: s.name })}</span></Link>}<SchoolActions schoolId={s.id} schoolName={s.name} status={s.status} period={period} /></div>,
             },
           }))} />
       </section>
