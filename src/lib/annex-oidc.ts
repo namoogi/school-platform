@@ -225,3 +225,13 @@ export async function updateAnnexApp(db: Db, schoolId: string, id: string, input
     [schoolId, id, name, redirectUris, scopes]);
   return toApp(r);
 }
+
+/** 150차: 앱별 최근 30일 창구 사용(건수·마지막 시각). 사람 이름은 싣지 않는다 */
+export type AnnexUse = { appId: string; scope: AnnexGatewayScope; calls: number; rows: number; last: string };
+export async function annexUsage(db: Db, schoolId: string): Promise<AnnexUse[]> {
+  const { rows } = await db.query(
+    `select app_id, scope, count(*)::int calls, coalesce(sum(row_count), 0)::int rows_total, max(created_at) last
+       from public.annex_app_uses where school_id = $1 and created_at > now() - interval '30 days'
+      group by app_id, scope order by max(created_at) desc`, [schoolId]);
+  return rows.map((r) => ({ appId: r.app_id, scope: r.scope, calls: r.calls, rows: r.rows_total, last: (r.last as Date).toISOString() }));
+}

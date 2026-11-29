@@ -2807,3 +2807,10 @@ html:has(.site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .
 .facet-off { color: var(--text-subtle); border-style: dashed; cursor: not-allowed; }
 @media (pointer: coarse) { .facet-row a, .facet-off { min-height: 44px; } }
 @media (max-width: 640px) { .facet-label { min-width: 100%; } }
+
+/* 150차: 학교 앱(별관 앱 등록) — 이름·값 목록, 꾸밈 없는 목록 */
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: var(--ds-space-1) var(--ds-space-3); margin: 0 0 var(--ds-space-3); }
+.kv dt { color: var(--text-muted); font-size: var(--fs-body-sm); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ds-space-1); }
+.small-heading { font-size: var(--fs-body-sm); margin: 0 0 var(--ds-space-1); }
