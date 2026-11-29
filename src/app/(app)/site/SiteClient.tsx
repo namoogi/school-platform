@@ -156,7 +156,7 @@ type Asset = { id: string; name: string; mime?: string };
 const NEW_BLOCK: Record<Block['type'], () => Block> = {
   heading: () => ({ type: 'heading', text: {} }), text: () => ({ type: 'text', text: {} }), notice: () => ({ type: 'notice', text: {} }),
   image: () => ({ type: 'image', asset: '', alt: {} }), gallery: () => ({ type: 'gallery', assets: [] }),
-  video: () => ({ type: 'video', url: {} }), story_page: () => ({ type: 'story_page', text: {} }),
+  video: () => ({ type: 'video', url: {} }), story_page: () => ({ type: 'story_page', text: {} }), app: () => ({ type: 'app', app: '', size: 'm' }),
   section: () => ({ type: 'section', template: 'text', title: {}, body: {} }), news_list: () => ({ type: 'news_list', count: 3, style: 'cards' }),
   download: () => ({ type: 'download', asset: '', label: {} }),
   inquiry: () => ({ type: 'inquiry', title: {}, body: {} }),

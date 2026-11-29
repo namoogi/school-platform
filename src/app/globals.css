@@ -2814,3 +2814,9 @@ html:has(.site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .
 .kv dd { margin: 0; overflow-wrap: anywhere; }
 .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ds-space-1); }
 .small-heading { font-size: var(--fs-body-sm); margin: 0 0 var(--ds-space-1); }
+
+/* 151차: 홈페이지 '학교 앱' 블록 — 높이는 작게·보통·크게 세 가지 */
+.site-app iframe { display: block; width: 100%; height: 36rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-default); }
+.site-app[data-size="s"] iframe { height: 24rem; }
+.site-app[data-size="l"] iframe { height: 52rem; }
+.site-app-open { margin: var(--ds-space-2) 0 0; font-size: var(--fs-body-sm); text-align: end; }

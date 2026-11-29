@@ -3352,5 +3352,19 @@
   "apps.archive.confirm": "เก็บถาวร '{app}' หรือไม่ การเข้าสู่ระบบและช่องทางวิชาการของแอปจะหยุดทันทีและกู้คืนไม่ได้ (ลงทะเบียนใหม่ได้)",
   "apps.empty.title": "ยังไม่มีแอปที่ลงทะเบียน",
   "apps.empty.body": "เมื่อ AI ของโรงเรียนสร้างแอปแล้ว ให้ลงทะเบียนที่นี่",
-  "apps.archived.title": "แอปที่เก็บถาวร {n} แอป"
+  "apps.archived.title": "แอปที่เก็บถาวร {n} แอป",
+  "site.block.app": "แอปของโรงเรียน",
+  "site.pal.hint.app": "แสดงหน้าจอแอปที่ลงทะเบียนไว้ภายในหน้า",
+  "site.edit.appNote": "ผู้เยี่ยมชมจะเห็นแอปที่เลือกในตำแหน่งนี้ หากแอปถูกเก็บถาวร ตำแหน่งนี้จะแสดงว่าใช้งานไม่ได้",
+  "site.edit.settings.app": "แอปของโรงเรียน",
+  "site.edit.settings.appPick": "เลือกแอป",
+  "site.edit.settings.appNone": "ยังไม่มีแอปที่ลงทะเบียน ผู้ดูแลโรงเรียนต้องลงทะเบียนใน 'แอปของโรงเรียน' ก่อน",
+  "site.edit.settings.appPath": "เส้นทางภายในแอป",
+  "site.edit.settings.appPathHint": "ขึ้นต้นด้วย / เว้นว่างเพื่อเปิดหน้าแรกของแอป",
+  "site.edit.settings.appSize": "ความสูง",
+  "site.edit.settings.appSize.s": "เล็ก",
+  "site.edit.settings.appSize.m": "กลาง",
+  "site.edit.settings.appSize.l": "ใหญ่",
+  "annex.frame.title": "แอปของโรงเรียน",
+  "annex.frame.unavailable": "แอปของโรงเรียนนี้ใช้งานไม่ได้ในขณะนี้"
 }

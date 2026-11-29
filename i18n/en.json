@@ -3352,5 +3352,19 @@
   "apps.archive.confirm": "Archive '{app}'? Its sign-in and academic gateways stop at once and it can't be restored (you can register a new one).",
   "apps.empty.title": "No apps registered",
   "apps.empty.body": "When your school AI builds an app, register it here.",
-  "apps.archived.title": "{n} archived apps"
+  "apps.archived.title": "{n} archived apps",
+  "site.block.app": "School app",
+  "site.pal.hint.app": "Show a registered school app inside the page",
+  "site.edit.appNote": "Visitors see the chosen school app here. If the app is archived, this spot shows it as unavailable.",
+  "site.edit.settings.app": "School app",
+  "site.edit.settings.appPick": "Choose an app",
+  "site.edit.settings.appNone": "No school apps are registered. A school admin registers one in 'School apps' first.",
+  "site.edit.settings.appPath": "Path in the app",
+  "site.edit.settings.appPathHint": "Starts with /. Leave empty for the app's home",
+  "site.edit.settings.appSize": "Height",
+  "site.edit.settings.appSize.s": "Small",
+  "site.edit.settings.appSize.m": "Medium",
+  "site.edit.settings.appSize.l": "Large",
+  "annex.frame.title": "School app",
+  "annex.frame.unavailable": "This school app isn't available right now."
 }

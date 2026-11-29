@@ -16,6 +16,7 @@ const W = {
   all: { ko: '전체', en: 'All', th: 'ทั้งหมด' }, close: { ko: '닫기', en: 'Close', th: 'ปิด' },
   prevPhoto: { ko: '이전 사진', en: 'Previous photo', th: 'ภาพก่อนหน้า' }, nextPhoto: { ko: '다음 사진', en: 'Next photo', th: 'ภาพถัดไป' },
   photos: { ko: '장', en: ' photos', th: ' ภาพ' }, watch: { ko: '영상 보기', en: 'Watch the video', th: 'ดูวิดีโอ' },
+  app: { ko: '학교 앱', en: 'School app', th: 'แอปของโรงเรียน' }, openApp: { ko: '새 창에서 열기', en: 'Open in a new window', th: 'เปิดในหน้าต่างใหม่' },
   allNews: { ko: '소식 모두 보기', en: 'All news', th: 'ข่าวทั้งหมด' }, byTag: { ko: '분류로 거르기', en: 'Filter by category', th: 'กรองตามหมวด' }, read: { ko: '읽기', en: 'Read', th: 'อ่าน' },
   more: { ko: '더 보기', en: 'Read more', th: 'อ่านเพิ่มเติม' },
   characters: { ko: '장면별 캐릭터', en: 'Characters by scene', th: 'ตัวละครในแต่ละฉาก' },
@@ -45,7 +46,7 @@ export type EditHooks = {
   /** 비어 있는 선택 칸(머리말·설명 등)을 보일지: 고르고 있는 구역만 보인다 */
   showEmpty: (i: number) => boolean;
   /** 편집 화면에만 보이는 안내 문구(관리 화면 언어, 140차) */
-  note: (key: 'subpages') => string;
+  note: (key: 'subpages' | 'app') => string;
 };
 
 /**
@@ -185,6 +186,21 @@ export function SiteBlocks({ content, lang, fallback, assetUrl, link = (h) => h,
         return yt
           ? <div className="site-video"><iframe src={`https://www.youtube-nocookie.com/embed/${yt[1]}`} title={t(content.title)} allow="encrypted-media; picture-in-picture" allowFullScreen loading="lazy" /></div>
           : <p><a href={url} target="_blank" rel="noopener noreferrer">{w('watch', lang)}</a></p>;
+      }
+      case 'app': {
+        // 151차: 플랫폼 주소를 거쳐 앱을 연다(등록·보관 확인). 학교 주소 없이 그리는 곳(템플릿 둘러보기)은 그리지 않는다
+        const title = t(b.title);
+        if (ed) return <><h2 className="site-h2">{T(at('title'), b.title, '구역 제목')}</h2><p className="le-placeholder" data-testid="app-placeholder">{ed.note('app')}</p></>;
+        if (!inquiry?.slug || !b.app) return null;
+        const src = `/api/annex/frame/${encodeURIComponent(inquiry.slug)}/${b.app}${b.path ? `?path=${encodeURIComponent(b.path)}` : ''}`;
+        return (
+          <section className="site-app" data-size={b.size ?? 'm'} data-testid="site-app">
+            {title && <h2 className="site-h2">{title}</h2>}
+            <iframe src={src} title={title || w('app', lang)} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" />
+            <p className="site-app-open"><a href={src} target="_blank" rel="noopener noreferrer">{w('openApp', lang)}</a></p>
+          </section>
+        );
       }
       case 'subpages': {
         // 135차: 하위 쪽 바로 가기 — 공개된 하위 쪽만, 그릴 때 찾는다(편집 화면은 안내만)
