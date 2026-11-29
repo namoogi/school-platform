@@ -249,7 +249,19 @@ export function fillDownloads(content: Content, assets: { id: string; name: stri
 export function languageImageIds(content: Content): string[] {
   return content.blocks.flatMap((b) => b.type === 'image' || b.type === 'story_page' ? Object.values(b.images ?? {}).map((image) => image.asset) : []);
 }
+/**
+ * 151차(Codex 검토): '학교 앱' 블록의 앱 번호가 이 학교의 사용 중 앱인지 저장 때 확인한다(빈 값 = 아직 고르지 않음은 통과).
+ * 사람은 학교 id(구성원 확인), 학교 AI는 작업 토큰으로 학교를 정한다. 그릴 때(/api/annex/frame)도 다시 확인한다.
+ */
+export async function checkAppBlocks(db: Db, content: Content, who: { school: string } | { token: string }) {
+  const ids = [...new Set(content.blocks.flatMap((b) => (b.type === 'app' && b.app ? [b.app] : [])))];
+  if (!ids.length) return;
+  const { rows: [r] } = await db.query<{ unknown: string[] }>('select app.annex_unknown_apps($1, $2, $3) as unknown',
+    ['school' in who ? who.school : null, 'token' in who ? who.token : null, ids]);
+  if (r.unknown.length) throw new ValidationError('err.annexBlockUnknown');
+}
 async function withDownloads(db: Db, schoolId: string, content: Content) {
+  await checkAppBlocks(db, content, { school: schoolId });
   const ids = [...languageImageIds(content), ...content.blocks.flatMap((b) => (b.type === 'download' ? [b.asset] : b.type === 'gallery' && b.download === 'png' ? b.assets : []))];
   if (!ids.length) return content;
   const { rows } = await db.query<{ id: string; name: string; mime: string; size_bytes: number }>(

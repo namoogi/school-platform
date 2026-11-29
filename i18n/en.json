@@ -3366,5 +3366,7 @@
   "site.edit.settings.appSize.m": "Medium",
   "site.edit.settings.appSize.l": "Large",
   "annex.frame.title": "School app",
-  "annex.frame.unavailable": "This school app isn't available right now."
+  "annex.frame.unavailable": "This school app isn't available right now.",
+  "err.annexBlockUnknown": "The app in the 'School app' block isn't registered for this school or has been archived. Choose another app or remove the block.",
+  "db.annexNoSchool": "annex: The school couldn't be confirmed."
 }

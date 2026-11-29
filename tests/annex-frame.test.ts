@@ -39,6 +39,20 @@ describe('블록 저장 검사', () => {
   });
 });
 
+describe('저장 때 확인(Codex 검토)', () => {
+  const page = (app: string) => ({ title: { ko: '앱 쪽' }, blocks: [{ type: 'app', app }] });
+  it('이 학교의 사용 중 앱만 저장된다. 다른 학교 앱·없는 앱은 거부, 빈 값은 통과', async () => {
+    await expect(asUser(A.userId, (db) => site.createEntry(db, A.schoolId, { kind: 'page', key: 'app-b', content: page(appB) }))).rejects.toThrow('등록돼 있지 않거나');
+    await expect(asUser(A.userId, (db) => site.createEntry(db, A.schoolId, { kind: 'page', key: 'app-x', content: page('anx_000000000000000000000000') }))).rejects.toThrow('등록돼 있지 않거나');
+    expect((await asUser(A.userId, (db) => site.createEntry(db, A.schoolId, { kind: 'page', key: 'app-a', content: page(appA) }))).id).toBeTruthy();
+    expect((await asUser(A.userId, (db) => site.createEntry(db, A.schoolId, { kind: 'page', key: 'app-empty', content: page('') }))).id).toBeTruthy();
+  });
+  it('확인 함수: 다른 학교 id 로는 물을 수 없고, 맞지 않는 토큰도 거부', async () => {
+    await expect(asUser(B.userId, (db) => db.query('select app.annex_unknown_apps($1, null, $2)', [A.schoolId, [appA]]))).rejects.toMatchObject({ code: '42501' });
+    await expect(asUser(A.userId, (db) => db.query('select app.annex_unknown_apps(null, $1, $2)', [`agt_${'0'.repeat(64)}`, [appA]]))).rejects.toMatchObject({ code: '42501' });
+  });
+});
+
 describe('플랫폼 주소(/api/annex/frame)', () => {
   it('그 학교의 사용 중 앱이면 등록 주소 + 경로로 넘긴다', async () => {
     const r = await open(SLUG, appA, '/apply?club=robot');

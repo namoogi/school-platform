@@ -3447,6 +3447,9 @@ export const CATALOG = {
   'site.edit.settings.appSize.l': '크게',
   'annex.frame.title': '학교 앱',
   'annex.frame.unavailable': '이 학교 앱은 지금 쓸 수 없습니다.',
+  // 홈페이지 학교 앱 블록(151차) 저장 확인
+  'err.annexBlockUnknown': '\'학교 앱\' 블록의 앱이 이 학교에 등록돼 있지 않거나 보관되었습니다. 다른 앱을 고르거나 블록을 지워 주세요.',
+  'db.annexNoSchool': 'annex: 학교를 확인할 수 없습니다.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

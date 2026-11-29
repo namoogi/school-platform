@@ -3366,5 +3366,7 @@
   "site.edit.settings.appSize.m": "กลาง",
   "site.edit.settings.appSize.l": "ใหญ่",
   "annex.frame.title": "แอปของโรงเรียน",
-  "annex.frame.unavailable": "แอปของโรงเรียนนี้ใช้งานไม่ได้ในขณะนี้"
+  "annex.frame.unavailable": "แอปของโรงเรียนนี้ใช้งานไม่ได้ในขณะนี้",
+  "err.annexBlockUnknown": "แอปในบล็อก 'แอปของโรงเรียน' ไม่ได้ลงทะเบียนกับโรงเรียนนี้หรือถูกเก็บถาวรแล้ว โปรดเลือกแอปอื่นหรือลบบล็อกนี้",
+  "db.annexNoSchool": "annex: ไม่สามารถยืนยันโรงเรียนได้"
 }

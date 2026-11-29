@@ -21,8 +21,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   }
   // 방문자 언어로(쿠키·브라우저). 요청 밖(시험)에서는 기준 문구
   const { t, lang } = await getI18n().catch(() => ({ t: baseT, lang: 'ko' }));
-  const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
-    + `<title>${t('annex.frame.title')}</title><body style="font:1rem/1.6 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh">`
-    + `<p>${t('annex.frame.unavailable')}</p></body></html>`;
+  // 번역 문구는 관리자가 바꿀 수 있으므로 HTML 자리에 넣기 전에 모두 이스케이프한다(Codex 검토)
+  const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const html = `<!doctype html><html lang="${esc(lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
+    + `<title>${esc(t('annex.frame.title'))}</title><body style="font:1rem/1.6 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh">`
+    + `<p>${esc(t('annex.frame.unavailable'))}</p></body></html>`;
   return new NextResponse(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
