@@ -161,7 +161,12 @@ export function buildConnectText(i: ConnectInput): string {
     L.push(`- Codex 클라우드라면 환경의 작업 단계 인터넷 접근이 켜져 있고 허용 도메인에 ${new URL(base).host} 가 있어야 한다. 토큰은 비밀값(Secrets)이 아니라 환경 변수여야 한다(비밀값은 작업 전에 지워진다).`);
     L.push('- 내 컴퓨터의 Codex CLI라면 기본 샌드박스가 인터넷을 막을 수 있다. curl 이 막히면 실행 승인을 요청하거나, ~/.codex/config.toml 의 [sandbox_workspace_write] network_access = true 를 켜 달라고 나에게 말한다.');
   }
-  if (i.ai === 'claude-code') L.push(`- Claude Code 클라우드 세션이라면 환경의 네트워크 허용 목록에 ${new URL(base).host} 가 있어야 한다(저장소 없이 연 세션이어도 된다).`);
+  if (i.ai === 'claude-code') {
+    const host = new URL(base).host;
+    L.push(`- Claude Code 클라우드 세션이라면 환경의 네트워크 허용 목록에 ${host} 가 있어야 한다(저장소 없이 연 세션이어도 된다).`);
+    // 154차: 제한된 환경에서 프록시가 막으면(403, 학교 서버 응답이 아님) 범위를 넓히는 일은 사람이 승인한다
+    L.push(`- 첫 요청이 프록시에서 막히면(403·"host not allowed", 학교 서버 응답이 아님) 토큰 문제가 아니다. 환경 설정을 바꾸는 승인 카드를 띄울 수 있으면 ${host} 한 개만 허용 목록에 더하자고 제안한다. 못 띄우면 나에게 '클라우드 환경 편집 → 네트워크 액세스 → 허용된 도메인에 ${host} 한 줄 추가'를 부탁한다. 다른 주소는 더하지 않는다.`);
+  }
   if (i.ai === 'other') L.push('- 인터넷 요청(curl 등)을 보낼 수 있는 AI여야 한다. 못 하면 그렇다고 나에게 말한다.');
   L.push('- 토큰 값을 화면·로그·파일·커밋·다른 대화에 다시 쓰지 않는다.');
   L.push('');

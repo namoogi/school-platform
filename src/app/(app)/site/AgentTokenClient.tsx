@@ -158,6 +158,7 @@ function ConnectBox({ token, agent, scope, school }: { token: string; agent: str
           </ol>
         )}
       </fieldset>
+      {ai === 'claude-code' && <p className="fine" role="note" data-testid="agent-connect-network">{t('site.token.connect.claudeNetwork', { host: window.location.host })}</p>}
       <div className="row-wrap">
         <Field label={t('site.token.connect.operator')} hint={t('site.token.connect.operatorHint')}>
           <input value={operator} maxLength={120} onChange={(e) => setOperator(e.target.value)} placeholder={t('site.token.connect.operatorPh')} data-testid="agent-connect-operator" />

@@ -3499,6 +3499,8 @@ export const CATALOG = {
   // 홈페이지 관리 탭(155차)
   'site.home.pagePickTitle': '쪽 내용은 \'홈페이지 수정\'에서 고칩니다',
   'site.home.pagePickBody': '화면을 보며 글·사진·구역을 바로 고칩니다. 이 탭에서는 쪽을 새로 만들고, 주소·메뉴 위치·숨김을 정하고, 보관합니다. 목록에서 쪽을 고르면 항목별로 고칠 수도 있습니다.',
+  // 학교 AI 연결 네트워크 안내(154차)
+  'site.token.connect.claudeNetwork': 'Claude 클라우드 환경의 네트워크가 \'제한됨\'이면 플랫폼 주소가 막힙니다. 한 번만: 세션 제목 옆 환경 메뉴 → 편집 → 네트워크 액세스 → 허용된 도메인에 {host} 한 줄을 넣고 저장하세요. 그 환경의 다음 세션부터 바로 연결됩니다(막히면 AI가 이 변경을 승인 카드로 제안합니다).',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

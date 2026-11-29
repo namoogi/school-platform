@@ -3412,5 +3412,6 @@
   "site.settings.group.designHint": "Changing the design keeps your text and photos and only changes the look. Preview designs in the Templates tab.",
   "site.settings.group.publish": "Publishing",
   "site.home.pagePickTitle": "Edit page content in 'Edit homepage'",
-  "site.home.pagePickBody": "Change text, photos and sections while seeing the page. Use this tab to add pages, set their address, menu position and visibility, or archive them. Pick a page from the list to edit it field by field."
+  "site.home.pagePickBody": "Change text, photos and sections while seeing the page. Use this tab to add pages, set their address, menu position and visibility, or archive them. Pick a page from the list to edit it field by field.",
+  "site.token.connect.claudeNetwork": "If the Claude cloud environment's network is 'Limited', the platform address is blocked. Once: environment menu next to the session title → Edit → Network access → add {host} as a line under Allowed domains and save. Later sessions in that environment connect right away (if blocked, the AI proposes this change with an approval card)."
 }
