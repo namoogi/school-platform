@@ -26,7 +26,7 @@ revoke all on private.annex_access_grants from public, anon, authenticated;
 
 -- ── 사용 기록 (추가만) ──
 create table public.annex_app_uses (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   school_id uuid not null,
   app_id uuid not null,
   user_id uuid references private.app_users(id),
@@ -35,7 +35,7 @@ create table public.annex_app_uses (
   created_at timestamptz not null default now(),
   foreign key (app_id, school_id) references public.annex_apps(id, school_id)
 );
-create index annex_app_uses_app on public.annex_app_uses (app_id, id desc);
+create index annex_app_uses_app on public.annex_app_uses (app_id, created_at desc);
 create trigger annex_app_uses_immutable before update or delete on public.annex_app_uses
   for each row execute function private.reject_change();
 alter table public.annex_app_uses enable row level security;

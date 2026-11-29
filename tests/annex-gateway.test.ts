@@ -171,7 +171,7 @@ describe('수업 창구', () => {
 
 describe('사용 기록', () => {
   it('부를 때마다 창구·건수가 남고, 학교 관리자만 읽고, 고치거나 지울 수 없다', async () => {
-    const { rows } = await su.query(`select scope, row_count from public.annex_app_uses where app_id = $1 order by id`, [app.id]);
+    const { rows } = await su.query(`select scope, row_count from public.annex_app_uses where app_id = $1 order by created_at`, [app.id]);
     expect(rows.length).toBeGreaterThan(3);
     expect(rows.some((r) => r.scope === 'read:roster' && r.row_count === 2)).toBe(true);
     const seen = await asUser(A.userId, (db) => db.query('select count(*)::int n from public.annex_app_uses where app_id = $1', [app.id]));
