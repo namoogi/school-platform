@@ -3287,5 +3287,8 @@
   "site.edit.subpagesNote": "ลิงก์หน้าย่อย: หน้าที่เผยแพร่ใต้หน้านี้ (หรือในกลุ่มเดียวกันหากเป็นหน้าย่อย) จะแสดงเป็นการ์ดที่นี่",
   "nav.group.home": "หน้าแรก",
   "nav.group.site": "เว็บไซต์",
-  "nav.home.titleGeneral": "หน้าแรก · งานวันนี้"
+  "nav.home.titleGeneral": "หน้าแรก · งานวันนี้",
+  "admin.siteEdit": "แก้ไขเว็บไซต์",
+  "admin.siteEditSr": ": {school}",
+  "site.home.editHomeOnScreen": "แก้ไขหน้าแรกบนหน้าจอ"
 }

@@ -1465,6 +1465,29 @@ try {
     await ctx.close();
   });
 
+  await step('홈페이지 화면 편집 바로가기: 홈페이지 메뉴 맨 위 단추 · 전체 관리 학교 목록', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const h = await ctx.newPage();
+    await login(h, 'admin-a@school-a.test', 'demo-pass-a');
+    await h.goto(`${BASE}/site?box=news`);
+    await h.click('[data-testid=site-home-live-edit]');
+    await h.waitForURL(/\/site\/edit\/[0-9a-f-]{36}$/);
+    assert.match(await h.inputValue('[data-testid=le-switch]'), /^[0-9a-f-]{36}$/);
+    assert.match(await h.locator('[data-testid=le-switch] option:checked').textContent(), /\/home/);
+    await ctx.close();
+    const ctxP = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await ctxP.newPage();
+    await p.goto(`${BASE}/login`);
+    await p.fill('input[name=email]', 'platform@example.test');
+    await p.fill('input[name=password]', 'demo-pass-p');
+    await p.click('button[type=submit]');
+    await p.waitForURL(/\/admin$/);
+    await p.locator('[data-testid=school-table] tr', { hasText: '드리미 예시학교' }).locator('[data-testid=admin-site-edit]').click();
+    await p.waitForURL(/\/site\/edit\/[0-9a-f-]{36}$/);
+    assert.match(await p.textContent('[data-testid=school-name]'), /드리미 예시학교/);
+    await ctxP.close();
+  });
+
   await step('49차: 공개 화면 관리 막대(관리자에게만) · 소식 쓰기 · 개선 요청 · 편집 화면 바로가기', async () => {
     const anon = await (await browser.newContext()).newPage();
     await anon.goto(`${BASE}/s/dreamy-a/p/about`);

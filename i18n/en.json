@@ -3287,5 +3287,8 @@
   "site.edit.subpagesNote": "Subpage links: published pages under this page (or in the same group, on a subpage) appear here as cards.",
   "nav.group.home": "Home",
   "nav.group.site": "Website",
-  "nav.home.titleGeneral": "Home · Today's work"
+  "nav.home.titleGeneral": "Home · Today's work",
+  "admin.siteEdit": "Edit website",
+  "admin.siteEditSr": ": {school}",
+  "site.home.editHomeOnScreen": "Edit the home page on screen"
 }

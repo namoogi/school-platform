@@ -54,6 +54,8 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
   const selected = box === 'settings' ? undefined : (detail && detail.entry.kind === box ? detail : null);
   const href = (b: Box, id?: string) => `/site?box=${b}${id ? `&id=${id}` : ''}`;
   const lang = settings?.default_lang ?? 'ko';
+  // 2026-11-29: 홈페이지 메뉴에 들어오면 첫 화면의 화면 편집으로 바로 갈 수 있게(맨 위 주요 단추). 다른 쪽은 편집 화면 위 쪽 고르기로 옮긴다.
+  const homeEntry = entries.find((e) => e.kind === 'page' && e.key === 'home' && !e.archived_at);
   // 47차: 학교 자체 주소가 연결돼 있으면 그 주소를 보인다(예: https://rungarunsuksa.vercel.app)
   const ownHost = settings ? hostForSlug(settings.public_slug) : null;
   const publicUrl = settings ? (ownHost ? `https://${ownHost}` : `/s/${settings.public_slug}`) : null;
@@ -65,6 +67,7 @@ export default async function SiteAdminPage({ searchParams }: { searchParams: Pr
           <h1>{t('site.home.title')}</h1>
           <p className="fine">{t('site.home.lead')}</p>
         </div>
+        {homeEntry && <Link className="btn btn-primary btn-sm" href={`/site/edit/${homeEntry.id}`} data-testid="site-home-live-edit"><MonitorSmartphone size={16} aria-hidden="true" />{t('site.home.editHomeOnScreen')}</Link>}
         <Link className="btn btn-sm" href="/site/templates" data-testid="site-templates-link">{t('site.home.templates')}</Link>
         {school.isAdmin && <Link className="btn btn-sm" href="/site/inquiries" data-testid="site-inquiries-link">{newInquiries ? t('site.home.inquiriesWithNew', { n: newInquiries }) : t('site.home.inquiries')}</Link>}
         {publicUrl && (settings!.is_open
