@@ -156,6 +156,18 @@ function blockOf(x: Record<string, unknown>, at: string): Block {
       return { type: 'video', url };
     }
     case 'subpages': return { type: 'subpages', title: opt(text(x.title, `${at} 제목`, 200), noText) };
+    case 'app': {
+      // 151차: 앱 번호·경로만 저장한다. 등록·보관 확인은 그릴 때 플랫폼 주소(/api/annex/frame)가 한다(사람·학교 AI 저장 경로가 같게)
+      // 빈 값은 '아직 고르지 않음'(팔레트로 막 넣은 블록) — 방문자 화면에는 그리지 않는다
+      const app = String(x.app ?? '');
+      if (app && !/^anx_[0-9a-f]{24}$/.test(app)) throw new ValidationError(`${at}: 학교 앱을 다시 골라 주세요.`);
+      const raw = x.path === undefined || x.path === null ? '' : String(x.path).trim();
+      if (raw && (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\') || /\s/.test(raw) || raw.length > 200)) {
+        throw new ValidationError(`${at}: 앱 안 경로는 / 로 시작하는 200자 이하 주소여야 합니다.`);
+      }
+      const size = x.size === 's' || x.size === 'l' ? x.size : 'm';
+      return { type: 'app', app, path: raw || undefined, title: opt(text(x.title, `${at} 제목`, 200), noText), size };
+    }
     case 'inquiry': return { type: 'inquiry', title: opt(text(x.title, `${at} 제목`, 200), noText), body: opt(text(x.body, `${at} 안내`, 1000), noText) };
     case 'download': return {
       type: 'download', asset: asset(x.asset, at), label: opt(text(x.label, `${at} 이름`, 120), noText), note: opt(text(x.note, `${at} 설명`, 300), noText),
@@ -237,7 +249,19 @@ export function fillDownloads(content: Content, assets: { id: string; name: stri
 export function languageImageIds(content: Content): string[] {
   return content.blocks.flatMap((b) => b.type === 'image' || b.type === 'story_page' ? Object.values(b.images ?? {}).map((image) => image.asset) : []);
 }
+/**
+ * 151차(Codex 검토): '학교 앱' 블록의 앱 번호가 이 학교의 사용 중 앱인지 저장 때 확인한다(빈 값 = 아직 고르지 않음은 통과).
+ * 사람은 학교 id(구성원 확인), 학교 AI는 작업 토큰으로 학교를 정한다. 그릴 때(/api/annex/frame)도 다시 확인한다.
+ */
+export async function checkAppBlocks(db: Db, content: Content, who: { school: string } | { token: string }) {
+  const ids = [...new Set(content.blocks.flatMap((b) => (b.type === 'app' && b.app ? [b.app] : [])))];
+  if (!ids.length) return;
+  const { rows: [r] } = await db.query<{ unknown: string[] }>('select app.annex_unknown_apps($1, $2, $3) as unknown',
+    ['school' in who ? who.school : null, 'token' in who ? who.token : null, ids]);
+  if (r.unknown.length) throw new ValidationError('err.annexBlockUnknown');
+}
 async function withDownloads(db: Db, schoolId: string, content: Content) {
+  await checkAppBlocks(db, content, { school: schoolId });
   const ids = [...languageImageIds(content), ...content.blocks.flatMap((b) => (b.type === 'download' ? [b.asset] : b.type === 'gallery' && b.download === 'png' ? b.assets : []))];
   if (!ids.length) return content;
   const { rows } = await db.query<{ id: string; name: string; mime: string; size_bytes: number }>(

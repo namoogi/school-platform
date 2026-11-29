@@ -99,6 +99,8 @@ export function featurePalette(kind: EntryKind): PaletteItem[] {
     { id: 'news_list', label: '최근 소식', hint: '공개한 소식을 자동으로 보여 줌', make: () => ({ type: 'news_list', count: 3, style: 'cards' }) },
     { id: 'notice', label: '알림', hint: '눈에 띄는 안내 한 줄', make: () => ({ type: 'notice', text: {} }) },
     { id: 'video', label: '영상', hint: 'YouTube·Vimeo·Google Drive 주소', make: () => ({ type: 'video', url: {} }) },
+    // 151차(ADR 0057): 학교 앱 끼우기(쪽에만). 앱은 구역 설정에서 고른다
+    { id: 'app', label: '학교 앱', hint: "'학교 앱'에 등록한 앱 화면을 쪽 안에", make: () => ({ type: 'app', app: '', size: 'm' }) },
   ];
   if (kind === 'story') return [...story, common[1], common[6]];
   return common;

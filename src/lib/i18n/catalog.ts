@@ -3432,6 +3432,24 @@ export const CATALOG = {
   'apps.empty.title': '등록한 앱이 없습니다',
   'apps.empty.body': '학교 AI로 만든 앱이 생기면 여기에서 등록합니다.',
   'apps.archived.title': '보관한 앱 {n}개',
+  // 홈페이지 학교 앱 블록(151차)
+  'site.block.app': '학교 앱',
+  'site.pal.hint.app': '\'학교 앱\'에 등록한 앱 화면을 쪽 안에',
+  'site.edit.appNote': '방문자 화면에서는 고른 학교 앱이 이 자리에 열립니다. 앱을 보관하면 이 자리는 \'쓸 수 없음\'으로 바뀝니다.',
+  'site.edit.settings.app': '학교 앱',
+  'site.edit.settings.appPick': '앱 고르기',
+  'site.edit.settings.appNone': '등록한 학교 앱이 없습니다. 학교 관리자가 \'학교 앱\'에서 먼저 등록합니다.',
+  'site.edit.settings.appPath': '앱 안 경로',
+  'site.edit.settings.appPathHint': '/ 로 시작. 비우면 앱 첫 화면',
+  'site.edit.settings.appSize': '높이',
+  'site.edit.settings.appSize.s': '작게',
+  'site.edit.settings.appSize.m': '보통',
+  'site.edit.settings.appSize.l': '크게',
+  'annex.frame.title': '학교 앱',
+  'annex.frame.unavailable': '이 학교 앱은 지금 쓸 수 없습니다.',
+  // 홈페이지 학교 앱 블록(151차) 저장 확인
+  'err.annexBlockUnknown': '\'학교 앱\' 블록의 앱이 이 학교에 등록돼 있지 않거나 보관되었습니다. 다른 앱을 고르거나 블록을 지워 주세요.',
+  'db.annexNoSchool': 'annex: 학교를 확인할 수 없습니다.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

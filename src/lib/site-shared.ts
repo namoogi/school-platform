@@ -59,6 +59,8 @@ export type Block = (
   | { type: 'inquiry'; title?: LText; body?: LText }
   /** 135차: 이 쪽 아래 공개된 하위 쪽 바로 가기(그릴 때 메뉴에서 찾음 — 공개 안 된 쪽·다른 묶음 쪽은 나오지 않는다) */
   | { type: 'subpages'; title?: LText }
+  /** 151차(ADR 0057): 학교 앱(별관) 끼우기. 앱 번호만 담고, 그릴 때 플랫폼 주소가 등록·보관 여부를 확인해 앱으로 넘긴다 */
+  | { type: 'app'; app: string; path?: string; title?: LText; size?: 's' | 'm' | 'l' }
 ) & { hidden?: boolean;
   /** 126차(ADR 0046): 메뉴 주소. 있으면 이 구역이 그 쪽 상위 메뉴 아래 하위 메뉴로 보이고 `/p/쪽#주소`로 바로 간다 */
   anchor?: string };
@@ -147,7 +149,7 @@ export type EntryKind = 'page' | 'news' | 'story';
 export const KIND_LABEL: Record<EntryKind, string> = { page: '쪽', news: '소식', story: '성품 동화' };
 export const BLOCK_LABEL: Record<Block['type'], string> = {
   heading: '제목', text: '글', notice: '알림', image: '그림', gallery: '사진 묶음', video: '영상', story_page: '동화 한 쪽',
-  section: '잡지형 구역', news_list: '최근 소식', download: 'PDF 내려받기', inquiry: '방문·상담 신청', subpages: '하위 쪽 바로 가기',
+  section: '잡지형 구역', news_list: '최근 소식', download: 'PDF 내려받기', inquiry: '방문·상담 신청', subpages: '하위 쪽 바로 가기', app: '학교 앱',
 };
 
 /**
