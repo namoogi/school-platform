@@ -46,6 +46,16 @@ describe('학교 시간대 설정', () => {
     expect(rows[0]?.detail).toMatchObject({ time_zone: 'Asia/Bangkok' });
   });
 
+  it('학교 요청 동안 DB의 오늘(current_date)도 학교 시간대를 따른다', async () => {
+    const { tz, today } = await asUser(A.userId, async (db) => {
+      await svc.currentSchool(db, A.schoolId);
+      const { rows: [r] } = await db.query(`select current_setting('timezone') as tz, current_date::text as today`);
+      return r as { tz: string; today: string };
+    });
+    expect(tz).toBe('Asia/Bangkok');
+    expect(today).toBe(todayIn('Asia/Bangkok'));
+  });
+
   it('다른 학교 관리자·교사는 못 바꾸고, 없는 이름은 거부된다', async () => {
     await expect(asUser(B.userId, (db) => admin.setSchoolTimeZone(db, A.schoolId, 'UTC'))).rejects.toMatchObject({ code: '42501' });
     const { rows: [u] } = await su.query(`insert into private.app_users(email, display_name) values ('tz-teacher@school-a.test', 'tz') returning id`);

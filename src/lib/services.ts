@@ -110,6 +110,9 @@ export async function currentSchool(db: Db, preferredId?: string | null): Promis
     throw new ValidationError('err.schoolSuspended');
   }
   const role = (row.role as School['role']) ?? null;
+  // 156차: 이 트랜잭션 동안 DB의 '오늘'(current_date, ::date)도 학교 시간대로. 화면의 '오늘'(todayIn)과 같은 날이 되게 한다.
+  // (서버·DB는 UTC라, 그대로 두면 한국 아침 9시 전에 오늘 등록한 학적이 '내일부터'로 보인다)
+  await db.query("select set_config('timezone', $1, true)", [(row.time_zone as string | null) ?? 'Asia/Seoul']);
   return {
     id: row.id as string, slug: row.slug as string, name: row.name as string, locale: row.locale as string,
     timeZone: (row.time_zone as string | null) ?? 'Asia/Seoul',
