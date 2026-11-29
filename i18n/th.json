@@ -3292,6 +3292,5 @@
   "admin.siteEditSr": ": {school}",
   "site.home.editHomeOnScreen": "แก้ไขหน้าแรกบนหน้าจอ",
   "site.tpl.detail.autoSampleNote": "แสดงด้วยข้อความตัวอย่างอัตโนมัติ เมื่อเริ่มใช้ จะได้ช่องกรอก [ ] แทนข้อความตัวอย่าง",
-  "site.tpl.live.autoSampleNote": "ตัวอย่างที่เติมอัตโนมัติ",
-  "site.tpl.autoSchool": "โรงเรียนตัวอย่าง"
+  "site.tpl.live.autoSampleNote": "ตัวอย่างที่เติมอัตโนมัติ"
 }

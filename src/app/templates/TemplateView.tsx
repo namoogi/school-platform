@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { effectiveLayout, LANG_LABEL, menuSectionsOf, navEntriesOf, SITE_THEMES, subpagesOf, type Content, type Lang, type PublicSite } from '@/lib/site';
 import { SITE_TEMPLATES } from '@/lib/site-templates';
 import { samplePages, sampleAssetUrl, sampleNews, sampleNewsPage, sampleSchool } from '@/lib/site-template-samples';
+import { autoSchoolName } from '@/lib/site-template-autosample';
 import { SiteFrame } from '@/components/site/SiteFrame';
 import { PageHead, SiteBlocks, type NewsItem } from '@/components/site/SiteRenderer';
 
@@ -32,7 +33,7 @@ export async function TemplateView({ templateKey, sp, base, bare, tr }: {
     `${base}/${t.key}?page=${o.page ?? pg.key}&lang=${o.lang ?? lang}${(o.view ?? view) === 'guide' ? '&view=guide' : ''}`;
   const home = pages.home;
   const site: PublicSite = {
-    slug: `template-${t.key}`, school: view === 'sample' ? sampleName ?? tr('site.tpl.autoSchool') : '[학교 이름]', default_lang: fallback, langs: t.langs as Lang[], theme: t.theme,
+    slug: `template-${t.key}`, school: view === 'sample' ? sampleName ?? autoSchoolName(lang) : '[학교 이름]', default_lang: fallback, langs: t.langs as Lang[], theme: t.theme,
     title: home.title, stories: false, has_news: view === 'sample', // 126차: 예시 소식이 있으면 '소식' 상위 메뉴(그 아래 하위 쪽)를 보인다
     nav: navEntriesOf(t.pages.map((p) => ({ key: p.key, content: pages[p.key] })), { inquiry: true, news: view === 'sample' }),
     home_sections: menuSectionsOf(pages.home, { inquiry: true, news: view === 'sample' }),

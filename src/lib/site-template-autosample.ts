@@ -78,3 +78,8 @@ export function autoFiller() {
     return list[i % list.length];
   };
 }
+
+/** 자동 예시의 가상 학교 이름(미리보기 언어를 따른다) */
+export function autoSchoolName(lang: string): string {
+  return WORDS.school[(lang === 'en' || lang === 'th' ? lang : 'ko') as AutoLang][0];
+}
