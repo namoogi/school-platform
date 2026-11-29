@@ -3369,6 +3369,21 @@ export const CATALOG = {
   // 홈페이지 템플릿 자동 예시(146차)
   'site.tpl.detail.autoSampleNote': '자동으로 채운 예시 글로 보여 드립니다. 시작하면 예시 글이 아니라 [ ] 안내 자리가 들어갑니다.',
   'site.tpl.live.autoSampleNote': '자동으로 채운 예시입니다.',
+  // 별관 앱 로그인 공유(148차)
+  'annex.denied.title': '앱 로그인을 이어 갈 수 없습니다',
+  'annex.denied.client': '등록되지 않았거나 보관된 학교 앱입니다.',
+  'annex.denied.redirect': '앱이 등록되지 않은 주소로 돌아가려 했습니다.',
+  'annex.denied.request': '앱이 보낸 로그인 요청이 올바르지 않습니다.',
+  'annex.denied.help': '학교 관리자에게 앱 등록(이름·주소·돌아갈 주소)을 확인해 달라고 하세요.',
+  'annex.denied.home': '플랫폼 홈으로',
+  'err.annexName': '앱 이름을 1~80자로 적어 주세요.',
+  'err.annexOrigin': '앱 주소는 https 주소(개발 중에는 http://localhost)여야 합니다.',
+  'err.annexRedirects': '돌아갈 주소는 앱 주소 아래로 1~10개 적어 주세요(# 없이).',
+  'err.annexAppNotFound': '학교 앱을 찾을 수 없습니다.',
+  'err.annexAppArchived': '보관한 앱은 고칠 수 없습니다. 새로 등록하세요.',
+  'db.annexRedirectUnder': 'annex_apps: 돌아갈 주소는 등록한 앱 주소 아래여야 합니다.',
+  'db.annexFixed': 'annex_apps: 학교·주소·앱 번호·비밀값은 바꿀 수 없습니다. 새로 등록하세요.',
+  'db.annexNoRevive': 'annex_apps: 보관한 앱은 되살리지 않습니다. 새로 등록하세요.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;
