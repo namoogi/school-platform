@@ -1,7 +1,8 @@
 import { loadForPage } from '@/lib/page';
 import { accessLog, licenseInfo, members, statements } from '@/lib/admin';
 import { listLinks } from '@/lib/devlinks';
-import { LicenseForm, MembersPanel, PortalAccountsPanel } from './SettingsClient';
+import { LicenseForm, MembersPanel, PortalAccountsPanel, TimeZoneForm } from './SettingsClient';
+import { TIME_ZONES } from '@/lib/time';
 import { listPortalAccounts } from '@/lib/portal';
 import { listPeople } from '@/lib/people';
 import { PageHeader, StatusBadge } from '@/components/ui';
@@ -30,7 +31,7 @@ export default async function SettingsPage() {
     offers: await baselineOffers(db, school.id),
   }), { admin: true });
   const { t, locale } = await getI18n(uiLang, school.locale);
-  const fmt = (d: string) => new Date(d).toLocaleString(locale, { timeZone: 'Asia/Seoul' });
+  const fmt = (d: string) => new Date(d).toLocaleString(locale, { timeZone: school.timeZone });
   const won = (n: number) => t('common.won', { n: n.toLocaleString(locale) });
   const action = (a: string) => logAction(a, t);
   license.catalog = license.catalog.map((m) => localModule(m, t));
@@ -52,6 +53,9 @@ export default async function SettingsPage() {
         </section>
       ); })()}
       <div className="settings-grid">
+        <section className="card">
+          <TimeZoneForm current={school.timeZone} zones={TIME_ZONES} />
+        </section>
         <section className="card" data-testid="license">
           <LicenseForm info={JSON.parse(JSON.stringify(license))} />
         </section>

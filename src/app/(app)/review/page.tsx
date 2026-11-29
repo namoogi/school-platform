@@ -22,7 +22,6 @@ const BOXES: { key: Box; icon: LucideIcon }[] = [
 ];
 // 화면 언어 t·날짜 형식을 아래 부품에 한 번에 넘긴다. 시간대는 아직 서울 고정
 type Fmt = { t: Translate; when: (d: string) => string };
-const KST = 'Asia/Seoul';
 const how = (t: Translate, d: string) => t(d === 'accepted' ? 'rule.decision.accepted' : 'rule.decision.edited');
 
 /**
@@ -40,7 +39,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   }), { module: 'intake' });
 
   const { t, locale } = await getI18n(uiLang, school.locale);
-  const when = (d: string) => new Date(d).toLocaleString(locale, { timeZone: KST, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const when = (d: string) => new Date(d).toLocaleString(locale, { timeZone: school.timeZone, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   const f: Fmt = { t, when };
   const byBox: Record<Box, { id: string }[]> = {
     open: questions.filter((q) => q.status === 'open'),

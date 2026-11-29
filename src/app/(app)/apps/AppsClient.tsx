@@ -40,7 +40,7 @@ function connectText(t: (k: MsgKey, v?: Record<string, string | number>) => stri
 }
 
 export function AnnexAppsClient({ apps, usage, school, issuer }: { apps: AnnexApp[]; usage: AnnexUse[]; school: { name: string }; issuer: string }) {
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(apps.length === 0);
   const [form, setForm] = useState({ name: '', origin: '', redirects: '', scopes: ['read:roster', 'read:courses'] as string[] });
@@ -50,7 +50,7 @@ export function AnnexAppsClient({ apps, usage, school, issuer }: { apps: AnnexAp
   const [copied, setCopied] = useState<string | null>(null);
   const active = apps.filter((a) => a.status === 'active');
   const archived = apps.filter((a) => a.status === 'archived');
-  const when = (s: string) => new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (s: string) => new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
 
   async function register(e: React.FormEvent) {
     e.preventDefault();

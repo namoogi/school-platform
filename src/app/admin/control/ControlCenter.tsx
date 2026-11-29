@@ -17,7 +17,7 @@ const TABS: { key: string; statuses: Status[] }[] = [
   { key: 'closed', statuses: ['done', 'dropped'] },
 ];
 // 날짜는 화면 언어 형식(시간대는 아직 서울 고정)
-const whenIn = (locale: string) => (s: string) => new Date(s).toLocaleString(locale, { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const whenIn = (locale: string, tz: string) => (s: string) => new Date(s).toLocaleString(locale, { timeZone: tz, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 async function call(url: string, method: string, body?: unknown) {
   const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -121,8 +121,8 @@ function NewDirective({ sessions, lab, onSend, onCancel }: { sessions: Session[]
 }
 
 function RequestCard({ r, names, sessions, run }: { r: Request; names: Record<string, string>; sessions: Session[]; run: (fn: () => Promise<unknown>) => Promise<boolean> }) {
-  const { t, locale } = useI18n();
-  const when = whenIn(locale);
+  const { t, locale, timeZone } = useI18n();
+  const when = whenIn(locale, timeZone);
   const statusLabel = (s: string) => (s in STATUS ? t(`control.status.${s}` as MsgKey) : s);
   const kindLabel = (k: string) => (`cc.kind.${k}` in CATALOG ? t(`cc.kind.${k}` as MsgKey) : k);
   const st = STATUS[r.status];

@@ -133,3 +133,11 @@ export async function enterSchool(db: Db, schoolId: string) {
   if (!rows[0].member) await db.query(`select app.log_access($1, 'school.enter')`, [schoolId]);
   return { id: schoolId };
 }
+
+/** 156차: 학교 시간대(IANA 이름). DB가 이름을 확인하고 바꾼 일을 운영 기록에 남긴다 */
+export async function setSchoolTimeZone(db: Db, schoolId: string, tz: unknown) {
+  const name = typeof tz === 'string' ? tz.trim() : '';
+  if (!/^[A-Za-z]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(name)) throw new ValidationError('err.timeZone');
+  const { rows: [r] } = await db.query<{ tz: string }>('select app.set_school_time_zone($1, $2) as tz', [schoolId, name]);
+  return { timeZone: r.tz };
+}

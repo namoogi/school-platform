@@ -1,4 +1,5 @@
 import { loadForPlatform } from '@/lib/page';
+import { PLATFORM_TZ } from '@/lib/time';
 import Link from 'next/link';
 import { accessLog, activityByDay, catalog, overview, statements } from '@/lib/admin';
 import { BarChart, HBars } from '@/components/Charts';
@@ -33,7 +34,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const totalSeats = schools.reduce((n, s) => n + (s.seats ?? 0), 0);
   const monthly = schools.filter((s) => s.status !== 'suspended').reduce((n, s) => n + (s.monthly_estimate_krw ?? 0), 0);
   const period = new Date().toISOString().slice(0, 7);
-  const fmt = (d: string) => new Date(d).toLocaleString(locale, { timeZone: 'Asia/Seoul' });
+  const fmt = (d: string) => new Date(d).toLocaleString(locale, { timeZone: PLATFORM_TZ });
   return (
     <>
       <PageHeader title={t('nav.admin.title')} crumbs={[{ label: t('nav.group.platform') }, { label: t('nav.admin.title') }]}

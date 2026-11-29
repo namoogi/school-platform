@@ -16,6 +16,8 @@ export const MAX_FILES_PER_UPLOAD = 20;
 // ── 조회 타입 ─────────────────────────────────────────────
 export type School = {
   id: string; slug: string; name: string; locale: string; status: 'trial' | 'active' | 'suspended';
+  /** 156차: 학교 시간대(IANA). 화면 시각은 이 시간대로 */
+  timeZone: string;
   /** 이 학교에서의 역할. 전체 관리자가 소속 없이 들어온 경우 null */
   role: 'admin' | 'teacher' | null;
   isPlatformAdmin: boolean;
@@ -74,7 +76,7 @@ export async function me(db: Db): Promise<Me> {
  */
 export async function currentSchool(db: Db, preferredId?: string | null): Promise<School> {
   const account = await me(db);
-  const cols = `s.id, s.slug, s.name, s.locale, s.status,
+  const cols = `s.id, s.slug, s.name, s.locale, s.status, s.time_zone,
     (select m.role from public.memberships m where m.user_id = app.uid() and m.school_id = s.id) as role,
     l.modules, l.seats`;
   const join = `left join lateral (select x.modules, x.seats from public.school_licenses x
@@ -108,8 +110,12 @@ export async function currentSchool(db: Db, preferredId?: string | null): Promis
     throw new ValidationError('err.schoolSuspended');
   }
   const role = (row.role as School['role']) ?? null;
+  // 156차: 이 트랜잭션 동안 DB의 '오늘'(current_date, ::date)도 학교 시간대로. 화면의 '오늘'(todayIn)과 같은 날이 되게 한다.
+  // (서버·DB는 UTC라, 그대로 두면 한국 아침 9시 전에 오늘 등록한 학적이 '내일부터'로 보인다)
+  await db.query("select set_config('timezone', $1, true)", [(row.time_zone as string | null) ?? 'Asia/Seoul']);
   return {
     id: row.id as string, slug: row.slug as string, name: row.name as string, locale: row.locale as string,
+    timeZone: (row.time_zone as string | null) ?? 'Asia/Seoul',
     status: row.status as School['status'], role, isPlatformAdmin: account.is_platform_admin,
     isAdmin: account.is_platform_admin || role === 'admin',
     modules: (row.modules as string[] | null) ?? [], seats: (row.seats as number | null) ?? null,
@@ -496,3 +502,9 @@ export function safeId(v: unknown): string {
   const clean = s.replace(/[^A-Za-z0-9_.+\-[\]]/g, '').slice(0, 30);
   return clean || '?';
 }
+
+/** 156차: 학교를 거치지 않는 요청(학생·보호자 '내 기록' 등)도 DB의 오늘을 내 학교 시간대로 맞춘다 */
+export async function applyPersonalTimeZone(db: Db) {
+  await db.query("select set_config('timezone', app.my_time_zone(), true)");
+}
+
