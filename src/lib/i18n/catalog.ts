@@ -3358,6 +3358,10 @@ export const CATALOG = {
   'site.tpl.tab.import': '기존 홈페이지 가져오기',
   // 홈페이지 편집 안내
   'site.edit.subpagesNote': '하위 쪽 바로 가기: 이 쪽 아래(하위 쪽이면 같은 묶음) 공개한 쪽이 카드로 보입니다.',
+  // 메뉴 묶음(기능별)
+  'nav.group.home': '홈',
+  'nav.group.site': '홈페이지',
+  'nav.home.titleGeneral': '홈 · 오늘의 업무',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;
