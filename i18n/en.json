@@ -3284,5 +3284,8 @@
   "site.tpl.tab.label": "How to start",
   "site.tpl.tab.templates": "Templates",
   "site.tpl.tab.import": "Import an existing site",
-  "site.edit.subpagesNote": "Subpage links: published pages under this page (or in the same group, on a subpage) appear here as cards."
+  "site.edit.subpagesNote": "Subpage links: published pages under this page (or in the same group, on a subpage) appear here as cards.",
+  "nav.group.home": "Home",
+  "nav.group.site": "Website",
+  "nav.home.titleGeneral": "Home · Today's work"
 }

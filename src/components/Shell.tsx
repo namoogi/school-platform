@@ -82,13 +82,22 @@ export function Shell({ i18n, account, current, schools, groups, roleLabel, inSc
 const item = (t: T, href: string, name: string, count?: number) =>
   ({ href, label: t(`nav.${name}` as MsgKey), title: t(`nav.${name}.title` as MsgKey), ...(count !== undefined ? { count } : {}) });
 
+/**
+ * 학교 메뉴. 켜진 기능(라이선스 modules)마다 묶음 하나: 홈 · 학사 · 홈페이지 · 학교(145차, 선생님 "개선안대로 진행하자").
+ * 홈페이지만 쓰는 학교에 '학사' 묶음·'오늘의 학사 업무'가 보이지 않게, 첫 메뉴 이름도 학사가 켜졌을 때만 '학사 업무'로 쓴다.
+ */
 export function schoolNav(t: T, school: { modules: string[]; isAdmin: boolean; isPlatformAdmin: boolean }, counts: { openQuestions?: number } = {}): NavGroup[] {
-  const work: NavGroup['items'] = [item(t, '/home', 'home')];
-  if (school.modules.includes('intake')) work.push(item(t, '/intake', 'intake'), item(t, '/review', 'review', counts.openQuestions));
-  if (school.modules.includes('records')) work.push(item(t, '/academics', 'academics'), item(t, '/people', 'people'), item(t, '/courses', 'courses'), item(t, '/grades', 'grades'), item(t, '/attendance', 'attendance'), item(t, '/documents', 'documents'), item(t, '/packages', 'packages'));
-  if (school.modules.includes('records') && school.isAdmin) work.push(item(t, '/records', 'records'), item(t, '/requests', 'requests'));
-  if (school.modules.includes('homepage')) work.push(item(t, '/site', 'site'));
-  const groups: NavGroup[] = [{ label: t('nav.group.work'), items: work }];
+  const records = school.modules.includes('records');
+  const home: NavGroup['items'] = [{ ...item(t, '/home', 'home'), title: t(records ? 'nav.home.title' : 'nav.home.titleGeneral') }];
+  // 자료 첨부·관리자 확인은 학사·홈페이지 어디에나 쓰는 자료 정리라 홈 묶음에 둔다
+  if (school.modules.includes('intake')) home.push(item(t, '/intake', 'intake'), item(t, '/review', 'review', counts.openQuestions));
+  const groups: NavGroup[] = [{ label: t('nav.group.home'), items: home }];
+  if (records) {
+    const academic = [item(t, '/academics', 'academics'), item(t, '/people', 'people'), item(t, '/courses', 'courses'), item(t, '/grades', 'grades'), item(t, '/attendance', 'attendance'), item(t, '/documents', 'documents'), item(t, '/packages', 'packages')];
+    if (school.isAdmin) academic.push(item(t, '/records', 'records'), item(t, '/requests', 'requests'));
+    groups.push({ label: t('nav.group.work'), items: academic });
+  }
+  if (school.modules.includes('homepage')) groups.push({ label: t('nav.group.site'), items: [item(t, '/site', 'site')] });
   if (school.isAdmin) groups.push({ label: t('nav.group.school'), items: [item(t, '/settings', 'settings')] });
   if (school.isPlatformAdmin) groups.push(platformGroup(t));
   return groups;
