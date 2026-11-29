@@ -8,8 +8,8 @@ import { withLink } from '@/components/ui';
 /** Claude 점검 접근: 토큰 발급(원문은 한 번만 표시)·목록·폐기 */
 export function InspectorPanel({ tokens, readOnly }: { tokens: InspectorToken[]; readOnly: boolean }) {
   const router = useRouter();
-  const { t, locale } = useI18n();
-  const when = (d: string | null) => (d ? new Date(d).toLocaleString(locale, { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '—');
+  const { t, locale, timeZone } = useI18n();
+  const when = (d: string | null) => (d ? new Date(d).toLocaleString(locale, { timeZone, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '—');
   const [days, setDays] = useState(30);
   const [issued, setIssued] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);

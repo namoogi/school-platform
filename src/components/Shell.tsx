@@ -21,7 +21,7 @@ export type ShellSchool = { id: string; name: string; status: string };
  * 25차(ADR 0006) 학사 업무형이 학교 기본, 26차(ADR 0007) 분석 대시보드형이 전체 관리 기본.
  * 형식은 data-ui, 명암은 data-mode로 바꾸며 같은 마크업을 CSS 토큰·배치로 다르게 그린다.
  */
-export function Shell({ i18n, account, current, schools, groups, roleLabel, inSchoolAsPlatform, inspector = false, alerts, ui, chat, children }: {
+export function Shell({ i18n, account, current, schools, groups, roleLabel, inSchoolAsPlatform, inspector = false, alerts, ui, chat, timeZone, children }: {
   /** ADR 0037: 화면 언어. 셸 글자는 여기서, 안쪽 브라우저 부품은 I18nProvider 로 같은 사전을 쓴다 */
   i18n: I18n;
   account: ShellAccount; current: ShellSchool | null; schools: ShellSchool[]; groups: NavGroup[];
@@ -32,10 +32,11 @@ export function Shell({ i18n, account, current, schools, groups, roleLabel, inSc
   ui: { scope: UiScope; choice: UiChoice };
   /** 41차(ADR 0017): 어디서나 여는 대화창. platform = 모든 대화, school = 그 학교 대화(학교 관리자) */
   chat?: 'platform' | 'school' | null; children: React.ReactNode;
+  /** 156차: 지금 학교의 시간대(학교 밖이면 비움 → 플랫폼 시간대) */ timeZone?: string;
 }) {
   const { t } = i18n;
   return (
-    <I18nProvider value={{ lang: i18n.lang, dir: i18n.dir, dict: i18n.dict, languages: i18n.languages.filter((l) => l.active).map((l) => ({ code: l.code, native_name: l.native_name })) }}>
+    <I18nProvider value={{ lang: i18n.lang, dir: i18n.dir, dict: i18n.dict, languages: i18n.languages.filter((l) => l.active).map((l) => ({ code: l.code, native_name: l.native_name })), timeZone }}>
     {/* ADR 0045: Radix Themes. 명암은 화면 선택을 따르고, 색·서체·높이는 globals.css 가 우리 토큰으로 덮는다(.app 안에서 다시 정의) */}
     <Theme appearance={ui.choice.mode === 'dark' ? 'dark' : 'light'} accentColor={ui.choice.ui === 'analytics' ? 'blue' : 'teal'}
       grayColor={ui.choice.ui === 'analytics' ? 'slate' : 'sand'} radius="medium" scaling="100%" panelBackground="solid" hasBackground={false}>

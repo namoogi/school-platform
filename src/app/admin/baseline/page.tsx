@@ -1,4 +1,5 @@
 import { loadForPlatform } from '@/lib/page';
+import { PLATFORM_TZ } from '@/lib/time';
 import { latestBaseline, latestReports, offerCounts } from '@/lib/baseline';
 import { Kpi, PageHeader, StatusBadge } from '@/components/ui';
 import { ActionForm } from '@/components/ActionForm';
@@ -27,7 +28,7 @@ export default async function BaselinePage() {
       <PageHeader title={t('nav.baseline.title')} crumbs={[{ label: t('nav.group.platform') }, { label: t('nav.baseline.title') }]}
         description={t('base.lead')} />
       <div className="kpis" data-testid="report-kpis">
-        <Kpi label={t('base.kpi.reported')} value={String(reports.length)} hint={reports[0] ? t('base.kpi.latest', { when: new Date(reports.map((r) => r.collected_at).sort().at(-1)!).toLocaleString(locale) }) : t('base.kpi.notCollected')} />
+        <Kpi label={t('base.kpi.reported')} value={String(reports.length)} hint={reports[0] ? t('base.kpi.latest', { when: new Date(reports.map((r) => r.collected_at).sort().at(-1)!).toLocaleString(locale, { timeZone: PLATFORM_TZ }) }) : t('base.kpi.notCollected')} />
         <Kpi label={t('base.kpi.students')} value={String(sum('students_enrolled'))} hint={t('base.kpi.people', { n: sum('people') })} />
         <Kpi label={t('base.kpi.offerings')} value={`${sum('offerings')} · ${sum('closures')}`} />
         <Kpi label={t('base.kpi.behind')} value={String(behind)} tone={behind ? 'warning' : undefined} hint={base ? t('base.kpi.latestV', { v: base.version }) : t('base.kpi.none')} />
@@ -42,7 +43,7 @@ export default async function BaselinePage() {
               <tr key={r.school_id}><th scope="row">{r.data.school.name}</th><td>{r.data.school.status}</td>
                 <td>{r.data.baseline_version ?? '-'}{base && (r.data.baseline_version ?? 0) < base.version ? <> <StatusBadge tone="warning">{t('base.behindBadge')}</StatusBadge></> : null}</td>
                 <td>{r.data.counts.students_enrolled}</td><td>{r.data.counts.staff_active}</td><td>{r.data.counts.offerings}</td><td>{r.data.counts.closures}</td><td>{r.data.counts.site_entries}</td>
-                <td>{new Date(r.collected_at).toLocaleString(locale)}</td></tr>))}</tbody>
+                <td>{new Date(r.collected_at).toLocaleString(locale, { timeZone: PLATFORM_TZ })}</td></tr>))}</tbody>
           </table></div>)}
         <p className="fine">{t('base.contract', { contract: reports[0]?.contract ?? 'school-report/1' })}</p>
       </section>

@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       groups={schoolNav(t, school, { openQuestions: open ? 1 : 0 })} roleLabel={roleTag(t, school)}
       inSchoolAsPlatform={school.isPlatformAdmin && !school.role} inspector={isInspector(account.id)}
       alerts={school.modules.includes('intake') ? { count: open ? 1 : 0, href: '/review' } : null}
-      ui={{ scope: 'school', choice: prefs.school }} chat={school.isAdmin ? 'school' : null}>
+      ui={{ scope: 'school', choice: prefs.school }} chat={school.isAdmin ? 'school' : null} timeZone={school.timeZone}>
       {placement?.state === 'moved' && placement.target_url && (
         <p className="alert" role="status" data-testid="moved-banner">{t('placement.movedBanner', { url: '' })}<a href={placement.target_url}>{placement.target_url}</a></p>
       )}

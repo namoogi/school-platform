@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { PLATFORM_TZ } from '@/lib/time';
 import Link from 'next/link';
 import { asUser } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
@@ -29,7 +30,7 @@ export default async function MyRecordPage({ searchParams }: { searchParams: Pro
   // 형식 이름은 사전의 rec.format.*, 데이터의 언어 칸은 화면 언어 → 한국어 → 영어 → 첫 칸
   const formatName = (f: string) => (`rec.format.${f}` in CATALOG ? t(`rec.format.${f}` as MsgKey) : f);
   const pick = (m: Record<string, string> | undefined) => (m ? m[lang] ?? m.ko ?? m.en ?? Object.values(m)[0] ?? '' : '');
-  const day = (d: string) => new Date(d).toLocaleDateString(locale, { timeZone: 'Asia/Seoul' });
+  const day = (d: string) => new Date(d).toLocaleDateString(locale, { timeZone: PLATFORM_TZ });
   const status = (s: string) => (`req.status.${s}` in CATALOG ? t(`req.status.${s}` as MsgKey) : s);
   return (
     <I18nProvider value={providerValue(i18n)}>

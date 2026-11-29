@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { todayIn } from '@/lib/time';
 import { loadForPage } from '@/lib/page';
 import { listAcademicYears, listPeople } from '@/lib/people';
 import { listOutputProfiles, recordClosures } from '@/lib/records';
@@ -15,7 +16,6 @@ import type { MsgKey } from '@/lib/i18n/catalog';
 const FORMATS = ['kr_alt_record', 'us_transcript', 'th_por_por_1', 'en_record', 'us_school_profile'];
 const PERSON_FORMATS = ['kr_alt_record', 'us_transcript', 'th_por_por_1', 'en_record'];
 const REPORT_CODES = ['enrollment_count', 'kr_school_stats', 'us_fall_enrollment'];
-const day = () => new Date().toISOString().slice(0, 10);
 const key = (p: string) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /** 75차: 기록 — 학생별 학년도 기록 마감 판·발행(학생부·성적증명서·ปพ.1·영어권)·외부 결과·자격, 학교 소개서·지정일 보고 */
@@ -36,6 +36,8 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   }, { module: 'records', admin: true });
   const { people, person, years, closures, docs, external, quals, schoolDocs, reports, uiLang, school, profiles } = data;
   const { t, lang, locale } = await getI18n(uiLang, school.locale);
+  // 156차: 날짜 칸 기본값(오늘)은 학교 시간대로
+  const day = () => todayIn(school.timeZone);
   const FORMAT = Object.fromEntries(FORMATS.map((f) => [f, t(`rec.format.${f}` as MsgKey)]));
   const REPORTS = REPORT_CODES.map((value) => ({ value, label: t(`rec.report.${value}` as MsgKey) }));
   const yesNo = [{ value: 'no', label: t('common.no') }, { value: 'yes', label: t('common.yes') }];
@@ -73,7 +75,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
                   <ul className="issue-list">{years.map((y) => {
                     const c = closedByYear[y.id];
                     return <li key={y.id}><span><strong>{y.label}</strong> {c ? <StatusBadge tone="success">{t('common.version', { v: c.version })}</StatusBadge> : <StatusBadge tone="neutral">{t('rec.notClosed')}</StatusBadge>}
-                      <small className="muted">{c ? `${t('rec.yearMeta', { courses: c.snapshot.courses.length, days: c.snapshot.attendance.enrolled_days, when: new Date(c.closed_at).toLocaleDateString(locale) })}${c.reason ? ` · ${c.reason}` : ''}` : ''}</small></span></li>;
+                      <small className="muted">{c ? `${t('rec.yearMeta', { courses: c.snapshot.courses.length, days: c.snapshot.attendance.enrolled_days, when: new Date(c.closed_at).toLocaleDateString(locale, { timeZone: school.timeZone }) })}${c.reason ? ` · ${c.reason}` : ''}` : ''}</small></span></li>;
                   })}</ul>)}
                 {years.length > 0 && (
                   <ActionForm url="/api/records" action="close-year" inline testId="close-year-form" submitLabel={t('rec.closeYear')} successText={t('rec.yearClosed')}
@@ -93,7 +95,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
                       { name: 'blind', label: t('rec.blind'), type: 'select', options: yesNo }]} />)}
                 {docs.length === 0 ? <p className="muted">{t('rec.noDocs')}</p> : (
                   <ul className="issue-list">{docs.map((d) => (
-                    <li key={d.id}><span><Link href={`/records/doc/${d.id}`}>{d.title ?? FORMAT[d.format]}</Link> <small className="muted">{FORMAT[d.format] ?? d.format} · {new Date(d.published_at).toLocaleString(locale)}{d.blind ? t('rec.blindSuffix') : ''}{t('rec.docMeta', { q: d.issues.filter((i) => i.level === 'question').length, d: d.disclosures })}</small></span></li>))}</ul>)}
+                    <li key={d.id}><span><Link href={`/records/doc/${d.id}`}>{d.title ?? FORMAT[d.format]}</Link> <small className="muted">{FORMAT[d.format] ?? d.format} · {new Date(d.published_at).toLocaleString(locale, { timeZone: school.timeZone })}{d.blind ? t('rec.blindSuffix') : ''}{t('rec.docMeta', { q: d.issues.filter((i) => i.level === 'question').length, d: d.disclosures })}</small></span></li>))}</ul>)}
               </section>
               <div className="settings-grid">
                 <section className="card stack" data-testid="external-results">
@@ -121,7 +123,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
             <section className="card stack" data-testid="school-docs">
               <h2>{t('rec.profile')}</h2>
               {schoolDocs.length === 0 ? <p className="muted">{t('rec.noDocs')}</p> : <ul className="issue-list">{schoolDocs.slice(0, 5).map((d) => (
-                <li key={d.id}><span><Link href={`/records/doc/${d.id}`}>{d.title ?? FORMAT[d.format]}</Link> <small className="muted">{new Date(d.published_at).toLocaleDateString(locale)}</small></span></li>))}</ul>}
+                <li key={d.id}><span><Link href={`/records/doc/${d.id}`}>{d.title ?? FORMAT[d.format]}</Link> <small className="muted">{new Date(d.published_at).toLocaleDateString(locale, { timeZone: school.timeZone })}</small></span></li>))}</ul>}
               <ActionForm url="/api/records" action="publish" extra={{ format: 'us_school_profile' }} fields={profileField(['us_school_profile'])} submitLabel={t('rec.issueProfile')} successText={t('rec.profileIssued')} testId="profile-publish" />
             </section>
             <section className="card stack" data-testid="count-reports">

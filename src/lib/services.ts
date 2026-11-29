@@ -16,6 +16,8 @@ export const MAX_FILES_PER_UPLOAD = 20;
 // ── 조회 타입 ─────────────────────────────────────────────
 export type School = {
   id: string; slug: string; name: string; locale: string; status: 'trial' | 'active' | 'suspended';
+  /** 156차: 학교 시간대(IANA). 화면 시각은 이 시간대로 */
+  timeZone: string;
   /** 이 학교에서의 역할. 전체 관리자가 소속 없이 들어온 경우 null */
   role: 'admin' | 'teacher' | null;
   isPlatformAdmin: boolean;
@@ -74,7 +76,7 @@ export async function me(db: Db): Promise<Me> {
  */
 export async function currentSchool(db: Db, preferredId?: string | null): Promise<School> {
   const account = await me(db);
-  const cols = `s.id, s.slug, s.name, s.locale, s.status,
+  const cols = `s.id, s.slug, s.name, s.locale, s.status, s.time_zone,
     (select m.role from public.memberships m where m.user_id = app.uid() and m.school_id = s.id) as role,
     l.modules, l.seats`;
   const join = `left join lateral (select x.modules, x.seats from public.school_licenses x
@@ -110,6 +112,7 @@ export async function currentSchool(db: Db, preferredId?: string | null): Promis
   const role = (row.role as School['role']) ?? null;
   return {
     id: row.id as string, slug: row.slug as string, name: row.name as string, locale: row.locale as string,
+    timeZone: (row.time_zone as string | null) ?? 'Asia/Seoul',
     status: row.status as School['status'], role, isPlatformAdmin: account.is_platform_admin,
     isAdmin: account.is_platform_admin || role === 'admin',
     modules: (row.modules as string[] | null) ?? [], seats: (row.seats as number | null) ?? null,
