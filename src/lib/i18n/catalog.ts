@@ -3495,6 +3495,8 @@ export const CATALOG = {
   'module.typography.desc': '학교별 다국어 서체·행간을 정해 문서에 적용합니다. (준비 중)',
   'module.exchange.name': '학교 간 교류',
   'module.exchange.desc': '학교 사이의 교육 교류와 자료 공유. (준비 중)',
+  // 학교 AI 연결 네트워크 안내(154차)
+  'site.token.connect.claudeNetwork': 'Claude 클라우드 환경의 네트워크가 \'제한됨\'이면 플랫폼 주소가 막힙니다. 한 번만: 세션 제목 옆 환경 메뉴 → 편집 → 네트워크 액세스 → 허용된 도메인에 {host} 한 줄을 넣고 저장하세요. 그 환경의 다음 세션부터 바로 연결됩니다(막히면 AI가 이 변경을 승인 카드로 제안합니다).',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;
