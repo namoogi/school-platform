@@ -3306,5 +3306,6 @@
   "err.annexAppArchived": "Archived apps can't be edited. Register a new one.",
   "db.annexRedirectUnder": "annex_apps: Return addresses must be under the registered app address.",
   "db.annexFixed": "annex_apps: The school, address, app ID and secret can't be changed. Register a new app.",
-  "db.annexNoRevive": "annex_apps: Archived apps aren't restored. Register a new app."
+  "db.annexNoRevive": "annex_apps: Archived apps aren't restored. Register a new app.",
+  "err.annexScopes": "Choose allowed gateways from read:roster and read:courses."
 }
