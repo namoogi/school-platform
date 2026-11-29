@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { applyPersonalTimeZone } from '@/lib/services';
 import { PLATFORM_TZ } from '@/lib/time';
 import { asUser } from '@/lib/db';
 import { requireUser } from '@/lib/auth';
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function MyDocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const userId = await requireUser();
   const { id } = await params;
-  const { doc, uiLang } = await asUser(userId, async (db) => ({ doc: await portalDocument(db, id), uiLang: await userLang(db) }));
+  const { doc, uiLang } = await asUser(userId, async (db) => { await applyPersonalTimeZone(db); return { doc: await portalDocument(db, id), uiLang: await userLang(db) }; });
   const i18n = await getI18n(uiLang);
   const { t, locale } = i18n;
   const c = doc.content as { title?: string };

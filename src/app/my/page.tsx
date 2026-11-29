@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { applyPersonalTimeZone } from '@/lib/services';
 import { PLATFORM_TZ } from '@/lib/time';
 import Link from 'next/link';
 import { asUser } from '@/lib/db';
@@ -20,6 +21,7 @@ export default async function MyRecordPage({ searchParams }: { searchParams: Pro
   const userId = await requireUser();
   const sp = await searchParams;
   const { people, record, requests, chosenId, uiLang } = await asUser(userId, async (db) => {
+    await applyPersonalTimeZone(db); // 156차: 오늘(열람 계정 기간)은 학교 시간대로
     const people = await portalPeople(db);
     const chosen = people.find((x) => x.person_id === sp.p) ?? people[0];
     return { people, uiLang: await userLang(db), chosenId: chosen?.person_id ?? null, record: chosen ? await portalRecord(db, chosen.person_id) : null,

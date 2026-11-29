@@ -27,3 +27,33 @@ begin
 end $$;
 revoke all on function app.set_school_time_zone(uuid, text) from public;
 grant execute on function app.set_school_time_zone(uuid, text) to authenticated;
+
+-- 학교를 거치지 않는 요청(학생·보호자 '내 기록', 개인 요청)의 시간대: 내 소속 학교 → 내 열람 계정 학교 → 서울
+create or replace function app.my_time_zone() returns text
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select coalesce(
+    (select s.time_zone from public.memberships m join public.schools s on s.id = m.school_id where m.user_id = app.uid() order by s.slug limit 1),
+    (select s.time_zone from public.portal_accounts a join public.schools s on s.id = a.school_id
+      where a.user_id = app.uid() and a.ends_on is null order by a.created_at limit 1),
+    'Asia/Seoul')
+$$;
+revoke all on function app.my_time_zone() from public;
+grant execute on function app.my_time_zone() to authenticated;
+
+-- 별관 로그인 신분(148차): 세션 시간대(익명 요청은 UTC)가 아니라 그 학교의 오늘로 계정·보호 관계 기간을 본다
+create or replace function private.annex_identity(p_user uuid, p_school uuid)
+returns table (kind text, person_id uuid)
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  with d as (select (now() at time zone s.time_zone)::date as today from public.schools s where s.id = p_school)
+  (select m.role, null::uuid from public.memberships m where m.user_id = p_user and m.school_id = p_school)
+  union all
+  (select a.kind, a.person_id from public.portal_accounts a, d
+    where a.user_id = p_user and a.school_id = p_school and a.starts_on <= d.today
+      and (a.ends_on is null or a.ends_on > d.today)
+      and (a.kind = 'student' or exists (select 1 from public.guardian_links g
+            where g.school_id = a.school_id and g.guardian_person_id = a.person_id and g.legal_guardian
+              and g.starts_on <= d.today and (g.ends_on is null or g.ends_on > d.today)))
+      and not exists (select 1 from public.memberships m where m.user_id = p_user and m.school_id = p_school)
+    order by a.kind desc limit 1)
+  limit 1
+$$;

@@ -502,3 +502,9 @@ export function safeId(v: unknown): string {
   const clean = s.replace(/[^A-Za-z0-9_.+\-[\]]/g, '').slice(0, 30);
   return clean || '?';
 }
+
+/** 156차: 학교를 거치지 않는 요청(학생·보호자 '내 기록' 등)도 DB의 오늘을 내 학교 시간대로 맞춘다 */
+export async function applyPersonalTimeZone(db: Db) {
+  await db.query("select set_config('timezone', app.my_time_zone(), true)");
+}
+
