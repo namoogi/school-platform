@@ -3,7 +3,9 @@ import { movePath, splitSubmenuPages } from '@/lib/site-template-split';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { recommendTemplates, SITE_TEMPLATES } from '@/lib/site-templates';
-import { placeholders, sampleAssetUrl, samplePages, SAMPLE_PHOTOS, TEMPLATE_SAMPLES } from '@/lib/site-template-samples';
+import { placeholders, sampleAssetUrl, samplePages, sampleSchool, SAMPLE_PHOTOS, TEMPLATE_SAMPLES } from '@/lib/site-template-samples';
+import { autoFiller, autoKind } from '@/lib/site-template-autosample';
+import type { SiteTemplate } from '@/lib/site-templates';
 import { isSiteTheme, validateContent } from '@/lib/site';
 
 describe('템플릿 예시 내용', () => {
@@ -101,4 +103,34 @@ describe('템플릿 예시 내용', () => {
     }
   });
 
+  describe('146차: 손으로 쓴 예시가 없어도 자동 예시로 채운다', () => {
+    // 예시 사전이 없는 가상 템플릿(새 템플릿·학교 제작 템플릿 자리)
+    const base = SITE_TEMPLATES.find((x) => x.key === 'mission')!;
+    const bare: SiteTemplate = { ...base, key: 'school-made-test' };
+    it('예시 사전이 없는 템플릿도 안내 자리 [ ]가 남지 않고 블록 검사를 통과한다', () => {
+      expect(TEMPLATE_SAMPLES[bare.key]).toBeUndefined();
+      expect(sampleSchool(bare.key)).toBeNull();
+      const filled = samplePages(bare);
+      for (const p of bare.pages) {
+        expect(placeholders(filled[p.key]), p.key).toEqual([]);
+        expect(() => validateContent(filled[p.key])).not.toThrow();
+      }
+      expect(JSON.stringify(bare.pages[0].content)).toContain('[');
+    });
+    it('언어 칸에 맞는 글을 쓰고 가상 연락처만 쓴다', () => {
+      const f = autoFiller();
+      expect(f('[대표 전화]', { lang: 'ko' })).toBe('000-000-0000');
+      expect(f('[이메일]', { lang: 'en' })).toMatch(/@example\.org$/);
+      expect(f('[Intl number 1 label]', { lang: 'th' })).toMatch(/[\u0E00-\u0E7F]/);
+    });
+    it('자리와 구역 꼴로 종류를 정한다(숫자·질문·답·제목·글)', () => {
+      expect(autoKind('[숫자 1]', { lang: 'ko', variant: 'stats', field: 'title' })).toBe('number');
+      expect(autoKind('[숫자 1 설명]', { lang: 'ko', variant: 'stats', field: 'body' })).toBe('text');
+      expect(autoKind('[아무 말]', { lang: 'ko', variant: 'faq', field: 'title' })).toBe('question');
+      expect(autoKind('[아무 말]', { lang: 'ko', variant: 'faq', field: 'body' })).toBe('answer');
+      expect(autoKind('[아무 말]', { lang: 'ko', field: 'title' })).toBe('title');
+      expect(autoKind('[아무 말]', { lang: 'ko', field: 'body' })).toBe('text');
+    });
+  });
 });
+

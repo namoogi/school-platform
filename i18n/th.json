@@ -3290,5 +3290,7 @@
   "nav.home.titleGeneral": "หน้าแรก · งานวันนี้",
   "admin.siteEdit": "แก้ไขเว็บไซต์",
   "admin.siteEditSr": ": {school}",
-  "site.home.editHomeOnScreen": "แก้ไขหน้าแรกบนหน้าจอ"
+  "site.home.editHomeOnScreen": "แก้ไขหน้าแรกบนหน้าจอ",
+  "site.tpl.detail.autoSampleNote": "แสดงด้วยข้อความตัวอย่างอัตโนมัติ เมื่อเริ่มใช้ จะได้ช่องกรอก [ ] แทนข้อความตัวอย่าง",
+  "site.tpl.live.autoSampleNote": "ตัวอย่างที่เติมอัตโนมัติ"
 }
