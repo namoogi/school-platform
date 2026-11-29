@@ -3366,6 +3366,10 @@ export const CATALOG = {
   'admin.siteEdit': '홈페이지 편집',
   'admin.siteEditSr': ': {school}',
   'site.home.editHomeOnScreen': '첫 화면을 화면에서 고치기',
+  // 홈페이지 템플릿 자동 예시(146차)
+  'site.tpl.detail.autoSampleNote': '자동으로 채운 예시 글로 보여 드립니다. 시작하면 예시 글이 아니라 [ ] 안내 자리가 들어갑니다.',
+  'site.tpl.live.autoSampleNote': '자동으로 채운 예시입니다.',
+  'site.tpl.autoSchool': '예시학교',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

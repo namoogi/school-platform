@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { effectiveLayout, LANG_LABEL, menuSectionsOf, navEntriesOf, SITE_THEMES, subpagesOf, type Content, type Lang, type PublicSite } from '@/lib/site';
 import { SITE_TEMPLATES } from '@/lib/site-templates';
-import { samplePages, sampleAssetUrl, sampleNews, sampleNewsPage, TEMPLATE_SAMPLES } from '@/lib/site-template-samples';
+import { samplePages, sampleAssetUrl, sampleNews, sampleNewsPage, sampleSchool } from '@/lib/site-template-samples';
 import { SiteFrame } from '@/components/site/SiteFrame';
 import { PageHead, SiteBlocks, type NewsItem } from '@/components/site/SiteRenderer';
 
@@ -22,8 +22,8 @@ export async function TemplateView({ templateKey, sp, base, bare, tr }: {
   const key = templateKey;
   const t = SITE_TEMPLATES.find((x) => x.key === key);
   if (!t) notFound();
-  const sample = TEMPLATE_SAMPLES[t.key];
-  const view = (!bare && sp.view === 'guide') || !sample ? 'guide' : 'sample';
+  const sampleName = sampleSchool(t.key); // 146차: 없으면 자동 예시
+  const view = !bare && sp.view === 'guide' ? 'guide' : 'sample';
   const pages = view === 'sample' ? samplePages(t) : Object.fromEntries(t.pages.map((p) => [p.key, p.content]));
   const pg = t.pages.find((p) => p.key === sp.page) ?? t.pages[0];
   const lang = (t.langs as string[]).includes(sp.lang ?? '') ? (sp.lang as Lang) : (t.langs[0] as Lang);
@@ -32,7 +32,7 @@ export async function TemplateView({ templateKey, sp, base, bare, tr }: {
     `${base}/${t.key}?page=${o.page ?? pg.key}&lang=${o.lang ?? lang}${(o.view ?? view) === 'guide' ? '&view=guide' : ''}`;
   const home = pages.home;
   const site: PublicSite = {
-    slug: `template-${t.key}`, school: view === 'sample' ? sample.school : '[학교 이름]', default_lang: fallback, langs: t.langs as Lang[], theme: t.theme,
+    slug: `template-${t.key}`, school: view === 'sample' ? sampleName ?? tr('site.tpl.autoSchool') : '[학교 이름]', default_lang: fallback, langs: t.langs as Lang[], theme: t.theme,
     title: home.title, stories: false, has_news: view === 'sample', // 126차: 예시 소식이 있으면 '소식' 상위 메뉴(그 아래 하위 쪽)를 보인다
     nav: navEntriesOf(t.pages.map((p) => ({ key: p.key, content: pages[p.key] })), { inquiry: true, news: view === 'sample' }),
     home_sections: menuSectionsOf(pages.home, { inquiry: true, news: view === 'sample' }),
@@ -55,13 +55,13 @@ export async function TemplateView({ templateKey, sp, base, bare, tr }: {
       {!bare && !sp.thumb && <nav className="template-live-bar" data-sticky-top="" aria-label={tr('site.tpl.live.label')}>
         <Link href="/site/templates">{tr('site.tpl.live.back')}</Link>
         <strong>{templateText(tr, t.key, 'name', t.name)}</strong><span className="muted">{tr('site.tpl.live.design', { name: siteLabel(tr, 'theme', t.theme, design?.name ?? t.theme) })}</span>
-        {sample && <span className="segmented" role="group" aria-label={tr('site.tpl.view.label')}>
+        <span className="segmented" role="group" aria-label={tr('site.tpl.view.label')}>
           <Link href={href({ view: 'sample' })} aria-current={view === 'sample' ? 'true' : undefined}>{tr('site.tpl.view.sample')}</Link>
           <Link href={href({ view: 'guide' })} aria-current={view === 'guide' ? 'true' : undefined}>{tr('site.tpl.view.guide')}</Link>
-        </span>}
+        </span>
         <Link className="btn btn-primary btn-sm" href={`/site/templates/${t.key}`} data-testid="template-live-start">{tr('site.tpl.live.start')}</Link>
       </nav>}
-      {!bare && view === 'sample' && !sp.thumb && <p className="template-live-note">{tr('site.tpl.live.sampleNote', { school: sample.school })} {t.langs.length > 1 ? `${tr('site.tpl.detail.langs')} ${t.langs.map((l) => LANG_LABEL[l as Lang]).join('·')}` : ''}</p>}
+      {!bare && view === 'sample' && !sp.thumb && <p className="template-live-note">{(sampleName ? tr('site.tpl.live.sampleNote', { school: sampleName }) : tr('site.tpl.live.autoSampleNote'))} {t.langs.length > 1 ? `${tr('site.tpl.detail.langs')} ${t.langs.map((l) => LANG_LABEL[l as Lang]).join('·')}` : ''}</p>}
       <SiteFrame site={site} lang={lang} current={sampleNewsPage(sp.news) ? 'news' : pg.key === 'home' ? 'home' : `p:${pg.key}`} path={sampleNewsPage(sp.news) ? '/news' : pg.key === 'home' ? '/' : `/p/${pg.key}`}
         profile={home.site} assetUrl={sampleAssetUrl} preview={{ link, langHref: (l) => href({ lang: l }) }}>
         <div data-testid="template-live">

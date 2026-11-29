@@ -3290,5 +3290,8 @@
   "nav.home.titleGeneral": "Home · Today's work",
   "admin.siteEdit": "Edit website",
   "admin.siteEditSr": ": {school}",
-  "site.home.editHomeOnScreen": "Edit the home page on screen"
+  "site.home.editHomeOnScreen": "Edit the home page on screen",
+  "site.tpl.detail.autoSampleNote": "Shown with automatic sample text. When you start, the [ ] placeholders are added, not this sample text.",
+  "site.tpl.live.autoSampleNote": "Automatic sample content.",
+  "site.tpl.autoSchool": "Example School"
 }

@@ -1,6 +1,7 @@
 import type { Content } from './site';
 import type { SiteTemplate } from './site-templates';
 import { splitSubmenuPages } from './site-template-split';
+import { autoFiller, type AutoCtx, type AutoLang } from './site-template-autosample';
 
 /**
  * 86차: 템플릿 미리보기용 '예시 내용' — 지어낸 가상 학교로 안내 자리 `[ … ]`를 채워 완성 모습을 보여 준다.
@@ -647,22 +648,38 @@ function sampleFile(name: string) {
   return id;
 }
 
+/** 146차: 손으로 쓴 예시가 있으면 그 가상 학교 이름, 없으면 null(자동 예시) */
+export function sampleSchool(key: string): string | null {
+  return TEMPLATE_SAMPLES[key]?.school ?? null;
+}
+
 /** 템플릿 쪽 전체를 쪽 순서대로 훑어 안내 자리를 예시 값으로 바꾼 사본을 돌려준다(원본 템플릿은 그대로) */
 export function samplePages(t: SiteTemplate): Record<string, Content> {
   const sample = TEMPLATE_SAMPLES[t.key];
   const used = new Map<string, number>();
-  const pick = (token: string): string => {
+  // 146차: 손으로 쓴 예시가 없는 안내 자리는 규칙으로 채운다(새 템플릿·학교 제작 템플릿도 완성 모습)
+  const auto = autoFiller();
+  const pick = (token: string, ctx: AutoCtx): string => {
     const v = sample?.text[token];
-    if (v === undefined) return token;
+    if (v === undefined) return auto(token, ctx);
     if (typeof v === 'string') return v;
     const i = used.get(token) ?? 0;
     used.set(token, i + 1);
     return v[Math.min(i, v.length - 1)];
   };
-  const fill = (v: unknown, key?: string): unknown => {
-    if (typeof v === 'string') return key === 'href' ? v : v.replace(TOKEN, pick);
-    if (Array.isArray(v)) return v.map((x) => fill(x));
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, k)]));
+  const LANGS = new Set(['ko', 'en', 'th']);
+  const fill = (v: unknown, key?: string, ctx: Omit<AutoCtx, 'lang'> = {}): unknown => {
+    if (typeof v === 'string') {
+      if (key === 'href') return v;
+      const lang = (LANGS.has(key ?? '') ? key : t.langs[0] ?? 'ko') as AutoLang;
+      return v.replace(TOKEN, (m) => pick(m, { ...ctx, lang }));
+    }
+    if (Array.isArray(v)) return v.map((x) => fill(x, undefined, ctx));
+    if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>;
+      const here = typeof o.variant === 'string' ? { ...ctx, variant: o.variant } : ctx;
+      return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, fill(x, k, LANGS.has(k) ? here : { ...here, field: k })]));
+    }
     return v;
   };
   // 135차: 예시 글·사진은 나누기 전 원본(source)에 원래 순서대로 채운 뒤, 템플릿과 같은 방식으로 하위 쪽을 나눈다
