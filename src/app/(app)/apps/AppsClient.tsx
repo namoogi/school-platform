@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AppWindow, Archive, ClipboardCopy, KeyRound, Plus } from 'lucide-react';
+import { AppWindow, Archive, ClipboardCopy, KeyRound, Plus, RefreshCw } from 'lucide-react';
 import { Banner, EmptyState, StatusBadge } from '@/components/ui';
 import { Field } from '@/components/Field';
 import { useI18n } from '@/components/I18nProvider';
@@ -46,7 +46,7 @@ export function AnnexAppsClient({ apps, usage, school, issuer }: { apps: AnnexAp
   const [form, setForm] = useState({ name: '', origin: '', redirects: '', scopes: ['read:roster', 'read:courses'] as string[] });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ app: AnnexApp; secret: string } | null>(null);
+  const [created, setCreated] = useState<{ app: AnnexApp; secret: string; rotated?: boolean } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const active = apps.filter((a) => a.status === 'active');
   const archived = apps.filter((a) => a.status === 'archived');
@@ -73,7 +73,7 @@ export function AnnexAppsClient({ apps, usage, school, issuer }: { apps: AnnexAp
 
       {created && (
         <section className="card" data-testid="annex-created" aria-live="polite">
-          <div className="card-header"><div><h2><KeyRound size={16} aria-hidden="true" /> {t('apps.created.title', { app: created.app.name })}</h2><p>{t('apps.created.once')}</p></div></div>
+          <div className="card-header"><div><h2><KeyRound size={16} aria-hidden="true" /> {t(created.rotated ? 'apps.rotated.title' : 'apps.created.title', { app: created.app.name })}</h2><p>{t('apps.created.once')}</p></div></div>
           <dl className="kv">
             <dt>{t('apps.clientId')}</dt><dd><code>{created.app.clientId}</code></dd>
             <dt>{t('apps.secret')}</dt><dd><code data-testid="annex-secret">{created.secret}</code></dd>
@@ -124,7 +124,8 @@ export function AnnexAppsClient({ apps, usage, school, issuer }: { apps: AnnexAp
 
       {active.length === 0 && !open
         ? <EmptyState title={t('apps.empty.title')}>{t('apps.empty.body')}</EmptyState>
-        : active.map((a) => <AppCard key={a.id} app={a} uses={usage.filter((u) => u.appId === a.id)} issuer={issuer} when={when} copy={copy} copied={copied} />)}
+        : active.map((a) => <AppCard key={a.id} app={a} uses={usage.filter((u) => u.appId === a.id)} issuer={issuer} when={when} copy={copy} copied={copied}
+            onRotated={(app, secret) => { setCreated({ app, secret, rotated: true }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
 
       {archived.length > 0 && (
         <details className="card" data-testid="annex-archived">
@@ -138,9 +139,11 @@ export function AnnexAppsClient({ apps, usage, school, issuer }: { apps: AnnexAp
   );
 }
 
-function AppCard({ app, uses, issuer, when, copy, copied }: {
+function AppCard({ app, uses, issuer, when, copy, copied, onRotated }: {
   app: AnnexApp; uses: AnnexUse[]; issuer: string; when: (s: string) => string;
   copy: (key: string, text: string) => void; copied: string | null;
+  /** 152차: 비밀값을 다시 만들면 새 원문을 위쪽 카드에 한 번만 보인다 */
+  onRotated: (app: AnnexApp, secret: string) => void;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -154,6 +157,12 @@ function AppCard({ app, uses, issuer, when, copy, copied }: {
   async function save() {
     setBusy(true); setErr(null); setSaved(false);
     try { await send(`/api/annex/apps/${app.id}`, 'PATCH', { scopes, redirectUris: redirects }, t('common.failed')); setSaved(true); router.refresh(); }
+    catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  async function rotate() {
+    if (!window.confirm(t('apps.rotate.confirm', { app: app.name }))) return;
+    setBusy(true); setErr(null);
+    try { const r = await send(`/api/annex/apps/${app.id}`, 'PATCH', { rotateSecret: true }, t('common.failed')); onRotated(r.app, r.clientSecret); router.refresh(); }
     catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   }
   async function archive() {
@@ -176,7 +185,7 @@ function AppCard({ app, uses, issuer, when, copy, copied }: {
       </div>
       <dl className="kv">
         <dt>{t('apps.clientId')}</dt><dd><code>{app.clientId}</code></dd>
-        <dt>{t('apps.secret')}</dt><dd className="fine">{t('apps.secretHidden')}</dd>
+        <dt>{t('apps.secret')}</dt><dd className="fine">{app.secretRotatedAt ? t('apps.secretRotatedAt', { at: when(app.secretRotatedAt) }) : t('apps.secretHidden')}</dd>
       </dl>
       <div className="stack">
         <fieldset className="stack" style={{ gap: 8 }}>
@@ -203,6 +212,7 @@ function AppCard({ app, uses, issuer, when, copy, copied }: {
         {saved && !dirty && <p className="fine" role="status">{t('common.saved')}</p>}
         <div className="form-actions">
           <button type="button" className="btn btn-primary btn-sm" disabled={busy || !dirty} onClick={save}>{t('apps.save')}</button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={rotate} data-testid="annex-rotate"><RefreshCw size={14} aria-hidden="true" />{t('apps.rotate')}</button>
           <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={archive}><Archive size={14} aria-hidden="true" />{t('apps.archive')}</button>
         </div>
       </div>

@@ -3368,5 +3368,16 @@
   "annex.frame.title": "School app",
   "annex.frame.unavailable": "This school app isn't available right now.",
   "err.annexBlockUnknown": "The app in the 'School app' block isn't registered for this school or has been archived. Choose another app or remove the block.",
-  "db.annexNoSchool": "annex: The school couldn't be confirmed."
+  "db.annexNoSchool": "annex: The school couldn't be confirmed.",
+  "site.token.connect.where": "Where should the token go?",
+  "site.token.connect.where.env": "Separately in the AI's environment settings (recommended)",
+  "site.token.connect.where.envHint": "The token isn't kept in the chat history. Put it below with 'Copy token only', then paste the connection text into the chat.",
+  "site.token.connect.where.chat": "Together with the connection text",
+  "site.token.connect.where.chatHint": "One paste and done, but the token stays in the AI chat history. Use it for short-term (7 or 30 day) tokens.",
+  "site.token.connect.longLived": "This token lasts more than 90 days (or never expires). If the chat history leaks it stays usable that long, so 'Separately in the AI's environment settings' is recommended.",
+  "apps.rotate": "Regenerate secret",
+  "apps.rotate.confirm": "Regenerate the secret for '{app}'? The old secret stops working immediately, so put the new value in the app server's secret settings right away. The app ID and homepage blocks stay the same.",
+  "apps.rotated.title": "Secret regenerated for {app}",
+  "apps.secretRotatedAt": "Regenerated {at} (shown only once then)",
+  "db.annexSecretRotateOnly": "annex_apps: The secret can only be changed by regenerating it."
 }

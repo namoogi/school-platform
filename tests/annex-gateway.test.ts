@@ -169,6 +169,28 @@ describe('수업 창구', () => {
   });
 });
 
+describe('152차: 비밀값 다시 만들기', () => {
+  it('같은 앱 번호로 비밀값만 바뀌고, 옛 비밀값은 바로 거부, 새 값은 통한다. 직접 해시를 바꾸는 것은 막힌다', async () => {
+    const t = await login(teacher);
+    expect((await call(rosterRoute, t)).status).toBe(200);
+    const r = await asUser(A.userId, (db) => ax.updateAnnexApp(db, A.schoolId, app.id, { rotateSecret: true })) as { app: { clientId: string; secretRotatedAt: string | null }; clientSecret: string };
+    expect(r.app.clientId).toBe(app.clientId);
+    expect(r.app.secretRotatedAt).toBeTruthy();
+    expect(r.clientSecret).toMatch(/^anxs_[0-9a-f]{64}$/);
+    expect((await call(rosterRoute, t)).status).toBe(401);
+    expect((await call(rosterRoute, t, r.clientSecret)).status).toBe(200);
+    const old = secret;
+    secret = r.clientSecret;
+    // 새 비밀값으로 로그인 공유도 된다, 옛 값은 코드 교환에서 거부
+    expect((await call(rosterRoute, await login(teacher))).status).toBe(200);
+    await expect(login(teacher, app, old)).rejects.toThrow();
+    // 다른 학교 관리자는 못 바꾸고, 열 권한이 있어도 '다시 만들기' 없이 해시만 바꾸는 것은 트리거가 막는다
+    await expect(asUser(B.userId, (db) => ax.updateAnnexApp(db, A.schoolId, app.id, { rotateSecret: true }))).rejects.toThrow();
+    await expect(asUser(A.userId, (db) => db.query(`update public.annex_apps set client_secret_sha256 = $2 where id = $1`, [app.id, 'f'.repeat(64)])))
+      .rejects.toThrow('다시 만들기로만');
+  });
+});
+
 describe('사용 기록', () => {
   it('부를 때마다 창구·건수가 남고, 학교 관리자만 읽고, 고치거나 지울 수 없다', async () => {
     const { rows } = await su.query(`select scope, row_count from public.annex_app_uses where app_id = $1 order by created_at`, [app.id]);

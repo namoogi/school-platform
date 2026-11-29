@@ -43,7 +43,26 @@ export type ConnectInput = {
   expiresAt: string | null;
   /** 발급 직후에만 있다. 없으면 환경 변수 안내 */
   token?: string | null;
+  /**
+   * 152차: 토큰을 어디에 두나. chat = 이 글에 함께(대화 기록에 남는다) · env = AI 환경 설정에 따로(대화에 안 남음, 추천).
+   * 비우면 chat(이전과 같음). env 면 token 이 있어도 글에 싣지 않는다.
+   */
+  delivery?: 'chat' | 'env';
 };
+
+/** 152차: 토큰을 환경에 둘 때 AI 종류별로 넣는 곳(사람이 한다) */
+export function envSteps(ai: AiKind, host: string): string[] {
+  if (ai === 'claude-code') return [
+    `클라우드 세션: 세션 제목 옆 환경 메뉴 → 편집(Edit) → 네트워크 비밀값(Network secrets, 앱에 따라 API credentials)에 호스트 ${host}, 머리 x-agent-token, 값 = 토큰.`,
+    '  저장하면 요청마다 환경이 머리를 붙인다. AI는 토큰 값을 보지 못한다. 세션 안에서 비밀값 입력 카드가 뜨면 그 카드에 넣어도 된다.',
+    '내 컴퓨터의 Claude Code: 터미널에서 export SCHOOL_AGENT_TOKEN=… 으로 넣은 뒤 claude 를 실행한다(대화창에 붙여 넣지 않는다).',
+  ];
+  if (ai === 'codex') return [
+    'Codex 클라우드: 환경 설정 → 비밀값(Secrets) 또는 환경 변수에 SCHOOL_AGENT_TOKEN = 토큰.',
+    '내 컴퓨터의 Codex: 터미널에서 export SCHOOL_AGENT_TOKEN=… 으로 넣은 뒤 codex 를 실행한다.',
+  ];
+  return ['그 AI의 환경 변수·비밀값 설정에 SCHOOL_AGENT_TOKEN = 토큰. 설정이 없으면 대화에 붙여 넣는 방식을 쓴다.'];
+}
 
 function day(s: string) {
   const d = new Date(s);
@@ -112,11 +131,17 @@ export function buildConnectText(i: ConnectInput): string {
   L.push('## 연결');
   L.push(`- API 기본 주소: ${base}`);
   L.push('- 모든 요청에 머리 x-agent-token 을 붙인다. 로그인 쿠키는 보내지 않는다.');
-  if (i.token) {
+  if (i.token && i.delivery !== 'env') {
     L.push('- 토큰은 아래 한 줄로 환경 변수에 넣고, 그 뒤로는 $SCHOOL_AGENT_TOKEN 으로만 쓴다:');
     L.push(`  export SCHOOL_AGENT_TOKEN='${i.token}'`);
+  } else if (i.ai === 'claude-code') {
+    // 152차: 클라우드 세션은 네트워크 비밀값이 머리를 붙인다(토큰이 대화에 남지 않는다)
+    L.push('- 토큰은 이 대화에 없다. 학교 관리자가 환경에 넣어 둔다.');
+    L.push(`  - 클라우드 세션이면 환경의 네트워크 비밀값(호스트 ${new URL(base).host}, 머리 x-agent-token)이 요청마다 머리를 붙인다. 머리를 직접 만들지 않는다.`);
+    L.push('  - 내 컴퓨터에서 돌면 환경 변수 SCHOOL_AGENT_TOKEN 에 있다. 그때는 머리에 $SCHOOL_AGENT_TOKEN 을 쓴다.');
+    L.push('  - /api/agent/me 가 401이면 토큰을 대화로 달라고 하지 말고, 환경 설정을 확인해 달라고 나에게 말한다(비밀값 입력 카드를 띄울 수 있으면 그것으로 요청한다).');
   } else {
-    L.push('- 토큰은 환경 변수 SCHOOL_AGENT_TOKEN 에 있다(학교 관리자가 넣어 둔다). 없으면 나에게 넣어 달라고 한다.');
+    L.push('- 토큰은 환경 변수 SCHOOL_AGENT_TOKEN 에 있다(학교 관리자가 넣어 둔다). 없으면 대화에 붙여 달라고 하지 말고 환경 설정에 넣어 달라고 나에게 말한다.');
   }
   // 83차: 누가·어느 세션이 했는지 사용 기록에 남긴다
   L.push('- 모든 요청에 머리 x-agent-session(이 작업 세션 이름)과 x-agent-operator(작업하는 사람 이름 또는 이메일)도 붙인다. 학교 관리자가 사용 기록에서 누가 무엇을 했는지 본다.');

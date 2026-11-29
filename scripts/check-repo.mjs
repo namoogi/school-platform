@@ -41,6 +41,8 @@ const secretPatterns = [
   ['AWS 접근 키', /\bAKIA[0-9A-Z]{16}\b/],
   ['Slack 토큰', /\bxox[abprs]-[A-Za-z0-9-]{10,}/],
   ['개인 키', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  // 152차: 이 플랫폼이 발급하는 토큰·비밀값(학교 AI 작업 토큰 · 관제 점검 토큰 · 학교 앱 비밀값)
+  ['플랫폼 토큰·앱 비밀값', /\b(?:agt|insp|anxs)_[0-9a-f]{64}\b/],
   ['비밀 이름에 값 대입', /\b[A-Z0-9_]*(?:SECRET|PASSWORD|TOKEN|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*[=:]\s*['"]?(?![^'"\s]*(?:local|dev|test|example|change-me|dummy|demo|placeholder|<|\$|\.\.\.))[A-Za-z0-9_+/=-]{24,}/],
 ];
 // 개인 메일 주소: 실제 사람 연락처를 코드·문서에 넣지 않는다. 예시는 example.test 등을 쓴다.

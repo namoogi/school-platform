@@ -1050,6 +1050,14 @@ try {
     assert.match(connect, /after-rain → .*\/s\/dreamy-a\/stories\/after-rain/);
     assert.match(connect, /Claude Code 클라우드/);
     assert.match(connect, /base_version/);
+    // 152차: '환경에 따로'를 고르면 연결 글에 토큰이 없고, 넣는 곳(네트워크 비밀값) 안내가 보인다. 다시 '함께'로 돌린다
+    await h.check('[data-testid=agent-connect-delivery] input[type=radio] >> nth=0');
+    const envText = await h.inputValue('[data-testid=agent-connect-text]');
+    assert.doesNotMatch(envText, /agt_/);
+    assert.match(envText, /네트워크 비밀값/);
+    await h.locator('[data-testid=agent-connect-env-steps]').waitFor();
+    await h.check('[data-testid=agent-connect-delivery] input[type=radio] >> nth=1');
+    assert.equal(await h.inputValue('[data-testid=agent-connect-text]'), connect);
     // 83차: 세션마다 발급 안내가 보이고, 작업자·세션 이름을 넣으면 연결 글에 들어간다(사용 기록에 남김)
     await h.locator('[data-testid=agent-token-session-guide]').waitFor();
     assert.match(connect, /x-agent-session/);
