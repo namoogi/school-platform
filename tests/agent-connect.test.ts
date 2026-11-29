@@ -46,6 +46,8 @@ describe('AI 연결 글 (ADR 0022)', () => {
     expect(steps).toMatch(/저장소\(빈 저장소라도\)/);
     expect(envSteps('claude-code', 'h').join('\n')).toMatch(/저장소 없음/);
     expect(buildConnectText({ ...base, ai: 'claude-code' })).toMatch(/저장소 없이 연 세션이어도 된다/);
+    // 154차: 제한된 환경에서 막히면 이 주소 하나만 더하자고 승인 카드로 제안하거나 사람에게 부탁한다
+    expect(buildConnectText({ ...base, ai: 'claude-code' })).toMatch(/허용된 도메인에 onschools\.vercel\.app 한 줄 추가/);
   });
 
   it('학교·공개 주소·API 주소·머리·base_version·409·안내 문서가 들어간다', () => {

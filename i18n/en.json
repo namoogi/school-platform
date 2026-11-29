@@ -3410,5 +3410,6 @@
   "module.typography.name": "Typography settings",
   "module.typography.desc": "Sets multilingual fonts and line spacing per school for documents. (Coming soon)",
   "module.exchange.name": "Inter-school exchange",
-  "module.exchange.desc": "Educational exchange and resource sharing between schools. (Coming soon)"
+  "module.exchange.desc": "Educational exchange and resource sharing between schools. (Coming soon)",
+  "site.token.connect.claudeNetwork": "If the Claude cloud environment's network is 'Limited', the platform address is blocked. Once: environment menu next to the session title → Edit → Network access → add {host} as a line under Allowed domains and save. Later sessions in that environment connect right away (if blocked, the AI proposes this change with an approval card)."
 }
