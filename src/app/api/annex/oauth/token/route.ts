@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { asVisitor } from '@/lib/db';
 import { idClaims, issuerFor, pkceChallenge, PKCE_VERIFIER, sha256hex, signJwt, ANNEX_TOKEN_SECONDS, type Identity } from '@/lib/annex-oidc';
@@ -35,9 +36,11 @@ export async function POST(req: Request) {
   const redirectUri = form.get('redirect_uri') ?? '';
   if (!/^[A-Za-z0-9_-]{43}$/.test(code) || !PKCE_VERIFIER.test(verifier) || !redirectUri) return err('invalid_grant');
 
+  // 149차: 접근 토큰의 jti 해시를 DB에 남겨, 학사 창구가 '이 앱이 이 사람에게서 받은 토큰'인지 확인하게 한다
+  const jti = crypto.randomBytes(32).toString('base64url');
   const row = await asVisitor(async (db) => {
-    const { rows: [r] } = await db.query('select * from app.annex_redeem($1, $2, $3, $4, $5)',
-      [client.id, sha256hex(client.secret), sha256hex(code), redirectUri, pkceChallenge(verifier)]);
+    const { rows: [r] } = await db.query('select * from app.annex_redeem($1, $2, $3, $4, $5, $6, $7)',
+      [client.id, sha256hex(client.secret), sha256hex(code), redirectUri, pkceChallenge(verifier), sha256hex(jti), ANNEX_TOKEN_SECONDS]);
     return r as { ok: boolean; reason: string | null; user_id: string; school_id: string; kind: string; person_id: string | null; name: string | null; nonce: string | null; scope: string };
   });
   if (!row.ok) return err(row.reason ?? 'invalid_grant', row.reason === 'invalid_client' ? 401 : 400);
@@ -48,7 +51,7 @@ export async function POST(req: Request) {
   const idToken = await signJwt(base);
   const { nonce: _n, ...rest } = base;
   void _n;
-  const accessToken = await signJwt({ ...rest, token_use: 'access', scope: row.scope });
+  const accessToken = await signJwt({ ...rest, token_use: 'access', scope: row.scope, jti });
   return NextResponse.json(
     { access_token: accessToken, token_type: 'Bearer', expires_in: ANNEX_TOKEN_SECONDS, id_token: idToken, scope: row.scope },
     { headers: { 'cache-control': 'no-store', pragma: 'no-cache' } });

@@ -3384,6 +3384,8 @@ export const CATALOG = {
   'db.annexRedirectUnder': 'annex_apps: 돌아갈 주소는 등록한 앱 주소 아래여야 합니다.',
   'db.annexFixed': 'annex_apps: 학교·주소·앱 번호·비밀값은 바꿀 수 없습니다. 새로 등록하세요.',
   'db.annexNoRevive': 'annex_apps: 보관한 앱은 되살리지 않습니다. 새로 등록하세요.',
+  // 별관 학사 창구(149차)
+  'err.annexScopes': '허용할 창구는 read:roster·read:courses 중에서 고르세요.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

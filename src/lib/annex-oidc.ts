@@ -15,6 +15,9 @@ import { PLATFORM_ORIGIN } from './site-hosts';
 
 export const ANNEX_TOKEN_SECONDS = 600;
 export const ANNEX_SCOPES = ['openid', 'profile'] as const;
+/** 149차: 학교 관리자가 앱마다 허용하는 학사 창구 */
+export const ANNEX_GATEWAY_SCOPES = ['read:roster', 'read:courses'] as const;
+export type AnnexGatewayScope = (typeof ANNEX_GATEWAY_SCOPES)[number];
 
 const b64url = (b: Buffer) => b.toString('base64url');
 
@@ -143,13 +146,13 @@ export function idClaims(issuer: string, clientId: string, who: Identity) {
 // ── 앱 등록 (학교 관리자, asUser 안) ─────────────────────────
 export type AnnexApp = {
   id: string; name: string; origin: string; redirectUris: string[]; clientId: string;
-  status: 'active' | 'archived'; createdAt: string; archivedAt: string | null;
+  scopes: AnnexGatewayScope[]; status: 'active' | 'archived'; createdAt: string; archivedAt: string | null;
 };
 
-const ROW = 'id, name, origin, redirect_uris, client_id, status, created_at, archived_at';
+const ROW = 'id, name, origin, redirect_uris, client_id, scopes, status, created_at, archived_at';
 const toApp = (r: Record<string, unknown>): AnnexApp => ({
   id: r.id as string, name: r.name as string, origin: r.origin as string, redirectUris: r.redirect_uris as string[],
-  clientId: r.client_id as string, status: r.status as AnnexApp['status'],
+  clientId: r.client_id as string, scopes: (r.scopes as AnnexGatewayScope[]) ?? [], status: r.status as AnnexApp['status'],
   createdAt: (r.created_at as Date).toISOString(), archivedAt: r.archived_at ? (r.archived_at as Date).toISOString() : null,
 });
 
@@ -175,6 +178,12 @@ export function normalizeRedirects(origin: string, v: unknown): string[] {
   return uniq;
 }
 
+export function normalizeScopes(v: unknown): AnnexGatewayScope[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.some((x) => !(ANNEX_GATEWAY_SCOPES as readonly unknown[]).includes(x))) throw new ValidationError('err.annexScopes');
+  return ANNEX_GATEWAY_SCOPES.filter((s) => v.includes(s));
+}
+
 export async function listAnnexApps(db: Db, schoolId: string): Promise<AnnexApp[]> {
   const { rows } = await db.query(`select ${ROW} from public.annex_apps where school_id = $1 order by created_at desc`, [schoolId]);
   return rows.map(toApp);
@@ -186,12 +195,13 @@ export async function createAnnexApp(db: Db, schoolId: string, input: Record<str
   if (!name || name.length > 80) throw new ValidationError('err.annexName');
   const origin = normalizeOrigin(input.origin);
   const redirectUris = normalizeRedirects(origin, input.redirectUris);
+  const scopes = normalizeScopes(input.scopes);
   const clientId = `anx_${crypto.randomBytes(12).toString('hex')}`;
   const clientSecret = `anxs_${crypto.randomBytes(32).toString('hex')}`;
   const { rows: [r] } = await db.query(
-    `insert into public.annex_apps (school_id, name, origin, redirect_uris, client_id, client_secret_sha256)
-     values ($1, $2, $3, $4, $5, $6) returning ${ROW}`,
-    [schoolId, name, origin, redirectUris, clientId, sha256hex(clientSecret)]);
+    `insert into public.annex_apps (school_id, name, origin, redirect_uris, client_id, client_secret_sha256, scopes)
+     values ($1, $2, $3, $4, $5, $6, $7) returning ${ROW}`,
+    [schoolId, name, origin, redirectUris, clientId, sha256hex(clientSecret), scopes]);
   return { app: toApp(r), clientSecret };
 }
 
@@ -209,8 +219,9 @@ export async function updateAnnexApp(db: Db, schoolId: string, id: string, input
   const name = input.name === undefined ? cur.name : (typeof input.name === 'string' ? input.name.trim() : '');
   if (!name || name.length > 80) throw new ValidationError('err.annexName');
   const redirectUris = input.redirectUris === undefined ? cur.redirect_uris : normalizeRedirects(cur.origin, input.redirectUris);
+  const scopes = input.scopes === undefined ? cur.scopes : normalizeScopes(input.scopes);
   const { rows: [r] } = await db.query(
-    `update public.annex_apps set name = $3, redirect_uris = $4 where school_id = $1 and id = $2 returning ${ROW}`,
-    [schoolId, id, name, redirectUris]);
+    `update public.annex_apps set name = $3, redirect_uris = $4, scopes = $5 where school_id = $1 and id = $2 returning ${ROW}`,
+    [schoolId, id, name, redirectUris, scopes]);
   return toApp(r);
 }
