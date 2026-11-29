@@ -3,6 +3,9 @@ import { loadForPage } from '@/lib/page';
 import { listDefinitions, listPackages, packageSpecs, previewPackage, type Issue, type Preview } from '@/lib/packages';
 import { PageHeader, StatusBadge } from '@/components/ui';
 import { PackageSwitch } from './PackagesClient';
+import { AgentTokenPanel } from '../site/AgentTokenClient';
+import { listAgentTokens } from '@/lib/agent';
+import { getSettings } from '@/lib/site';
 import { getI18n, userLang } from '@/lib/i18n/server';
 import type { MsgKey } from '@/lib/i18n/catalog';
 
@@ -11,12 +14,15 @@ const DEF_KINDS = ['record_type', 'form', 'view', 'output', 'flow'];
 
 /** 61차 F5(ADR 0025): 학사 꾸러미 — 학교 AI가 만든 정의 묶음을 검사 결과·합성 미리보기로 보고, 관리자가 켠다 */
 export default async function PackagesPage() {
-  const { packages, previews, defs, school, uiLang } = await loadForPage(async ({ db, school }) => {
+  const { packages, previews, defs, tokens, slug, school, uiLang } = await loadForPage(async ({ db, school }) => {
     const packages = await listPackages(db, school.id);
     const defs = await listDefinitions(db, school.id);
     const previews: Record<string, Preview[]> = {};
     for (const p of packages) if (p.valid) previews[p.code] = previewPackage(await packageSpecs(db, school.id, p.code, p.version));
-    return { packages, previews, defs, uiLang: await userLang(db) };
+    // 153차: 학사만 쓰는 학교도 여기서 학교 AI에게 꾸러미 토큰을 준다(학교 관리자만)
+    const tokens = school.isAdmin ? await listAgentTokens(db, school.id) : null;
+    const slug = school.modules.includes('homepage') ? (await getSettings(db, school.id))?.public_slug ?? null : null;
+    return { packages, previews, defs, tokens, slug, uiLang: await userLang(db) };
   }, { module: 'records' });
   const { t, lang } = await getI18n(uiLang, school.locale);
   const KIND = Object.fromEntries(DEF_KINDS.map((k) => [k, t(`def.kind.${k}` as MsgKey)]));
@@ -76,6 +82,12 @@ export default async function PackagesPage() {
           );
         })}
       </div>
+      {tokens && (
+        <div data-testid="pkg-agent-tokens">
+          <AgentTokenPanel tokens={JSON.parse(JSON.stringify(tokens))} entries={[]} stories={false} records homepage={false}
+            school={{ name: school.name, slug }} />
+        </div>
+      )}
     </>
   );
 }

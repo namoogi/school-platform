@@ -1663,6 +1663,9 @@ try {
     await h.click('[data-testid=pkg-on-e2e_pack]');
     await h.waitForSelector('[data-testid=pkg-off-e2e_pack]');
     assert.match(await h.textContent('[data-testid=pkg-e2e_pack]'), /켜짐 · 1판/);
+    // 153차: 학사 꾸러미 화면에도 AI 작업 공간(꾸러미 종류만)이 있다 — 학사만 쓰는 학교도 여기서 토큰을 준다
+    await h.locator('[data-testid=pkg-agent-tokens] [data-testid=agent-tokens]').waitFor();
+    assert.doesNotMatch(await h.textContent('[data-testid=pkg-agent-tokens] form'), /동화|소식/);
     await ctx.close();
   });
   await step('62차 F6: 학생 열람 계정 — 관리자가 설정에서 만들기 → 학생 로그인은 /my(내 기록)로, 교직원 화면은 못 봄 → 관리자가 끝내기', async () => {

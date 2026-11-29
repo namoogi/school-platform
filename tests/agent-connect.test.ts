@@ -35,6 +35,19 @@ describe('AI 연결 글 (ADR 0022)', () => {
     expect(envSteps('codex', 'h').join('\n')).toMatch(/SCHOOL_AGENT_TOKEN/);
   });
 
+  it('153차: 깃 없이 연결 — Codex는 환경 변수(비밀값 아님)·인터넷 켜기·CLI 샌드박스, Claude Code는 저장소 없음', () => {
+    const c = buildConnectText(base);
+    expect(c).toMatch(/깃·저장소는 쓰지 않는다/);
+    expect(c).toMatch(/비밀값\(Secrets\)이 아니라 환경 변수/);
+    expect(c).toMatch(/network_access = true/);
+    const steps = envSteps('codex', 'onschools.vercel.app').join('\n');
+    expect(steps).toMatch(/환경 변수\(Environment variables\)/);
+    expect(steps).toMatch(/허용 도메인에 onschools\.vercel\.app/);
+    expect(steps).toMatch(/저장소\(빈 저장소라도\)/);
+    expect(envSteps('claude-code', 'h').join('\n')).toMatch(/저장소 없음/);
+    expect(buildConnectText({ ...base, ai: 'claude-code' })).toMatch(/저장소 없이 연 세션이어도 된다/);
+  });
+
   it('학교·공개 주소·API 주소·머리·base_version·409·안내 문서가 들어간다', () => {
     const t = buildConnectText(base);
     expect(t).toContain('"드리미 예시학교"');
