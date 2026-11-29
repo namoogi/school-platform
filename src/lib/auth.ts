@@ -8,49 +8,9 @@ export { INSPECTOR_ID };
  * 14차 최소 인증: 이 프로젝트 DB의 private.app_users 와 서명된 세션 쿠키.
  * Supabase Auth로 옮길 때는 세션의 sub(사용자 ID)만 같은 방식으로 RLS에 넘기면 된다.
  */
-export const SESSION_COOKIE = 'sp_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 8;
-
-// 서명 키: SESSION_SECRET 환경 변수가 있으면 그 값을, 없으면 DB(private.app_secrets)가 만든 키를 쓴다.
-let cachedSecret: string | null = null;
-async function secret(): Promise<string> {
-  const env = process.env.SESSION_SECRET;
-  if (env) {
-    if (env.length < 32) throw new Error('SESSION_SECRET 은 32자 이상이어야 합니다.');
-    return env;
-  }
-  if (!cachedSecret) {
-    const value = await asSystem(async (db) => {
-      const { rows } = await db.query("select value from private.app_secrets where name = 'session_secret'");
-      return rows[0]?.value as string | undefined;
-    });
-    if (!value || value.length < 32) throw new Error('세션 서명 키가 없습니다. 마이그레이션을 적용하세요.');
-    cachedSecret = value;
-  }
-  return cachedSecret;
-}
-
-export async function signSession(userId: string, now = Date.now()) {
-  const payload = Buffer.from(JSON.stringify({ sub: userId, exp: Math.floor(now / 1000) + SESSION_TTL_SECONDS })).toString('base64url');
-  const sig = crypto.createHmac('sha256', await secret()).update(payload).digest('base64url');
-  return `${payload}.${sig}`;
-}
-
-export async function verifySession(token: string | undefined, now = Date.now()): Promise<string | null> {
-  if (!token) return null;
-  const [payload, sig] = token.split('.');
-  if (!payload || !sig) return null;
-  const expected = crypto.createHmac('sha256', await secret()).update(payload).digest();
-  const given = Buffer.from(sig, 'base64url');
-  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
-  try {
-    const { sub, exp } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (typeof sub !== 'string' || typeof exp !== 'number' || exp * 1000 < now) return null;
-    return sub;
-  } catch {
-    return null;
-  }
-}
+// 로그인 쿠키 토큰(서명·확인·연장)은 session-token.ts 에 있다(proxy 도 쓴다)
+export { SESSION_COOKIE, signSession, verifySession, sessionCookieOptions } from './session-token';
+import { SESSION_COOKIE, verifySession } from './session-token';
 
 function verifyPassword(password: string, stored: string) {
   const [scheme, n, saltB64, hashB64] = stored.split('$');
@@ -100,14 +60,4 @@ export async function requireUser(): Promise<string> {
   const id = await currentUserId();
   if (!id) redirect('/login');
   return id;
-}
-
-export function sessionCookieOptions() {
-  return {
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: SESSION_TTL_SECONDS,
-  };
 }
