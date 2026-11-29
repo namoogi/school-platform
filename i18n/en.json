@@ -3292,5 +3292,19 @@
   "admin.siteEditSr": ": {school}",
   "site.home.editHomeOnScreen": "Edit the home page on screen",
   "site.tpl.detail.autoSampleNote": "Shown with automatic sample text. When you start, the [ ] placeholders are added, not this sample text.",
-  "site.tpl.live.autoSampleNote": "Automatic sample content."
+  "site.tpl.live.autoSampleNote": "Automatic sample content.",
+  "annex.denied.title": "Can't continue signing in to the app",
+  "annex.denied.client": "This school app isn't registered or has been archived.",
+  "annex.denied.redirect": "The app tried to return to an address that isn't registered.",
+  "annex.denied.request": "The sign-in request from the app isn't valid.",
+  "annex.denied.help": "Ask your school admin to check the app's registration (name, address, return addresses).",
+  "annex.denied.home": "Go to platform home",
+  "err.annexName": "Enter an app name of 1–80 characters.",
+  "err.annexOrigin": "The app address must be an https address (http://localhost during development).",
+  "err.annexRedirects": "Enter 1–10 return addresses under the app address (no #).",
+  "err.annexAppNotFound": "School app not found.",
+  "err.annexAppArchived": "Archived apps can't be edited. Register a new one.",
+  "db.annexRedirectUnder": "annex_apps: Return addresses must be under the registered app address.",
+  "db.annexFixed": "annex_apps: The school, address, app ID and secret can't be changed. Register a new app.",
+  "db.annexNoRevive": "annex_apps: Archived apps aren't restored. Register a new app."
 }
