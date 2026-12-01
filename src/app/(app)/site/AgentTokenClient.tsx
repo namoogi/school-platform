@@ -65,12 +65,12 @@ function alertsOf(tokens: TokenRow[], now: number) {
 
 /** /site 설정 위쪽 알림 */
 export function TokenAlerts({ tokens }: { tokens: TokenRow[] }) {
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const { soon, stale } = alertsOf(tokens, Date.now());
   if (!soon.length && !stale.length) return null;
   return (
     <div className="banner" data-tone="warning" role="status" data-testid="token-alerts">
-      {soon.length > 0 && <p><b>{t('site.token.alert.soon')}</b> {t('site.token.alert.soonBody', { list: soon.map((x) => `${x.label}(${day(x.expires_at, locale)})`).join(', ') })}</p>}
+      {soon.length > 0 && <p><b>{t('site.token.alert.soon')}</b> {t('site.token.alert.soonBody', { list: soon.map((x) => `${x.label}(${day(x.expires_at, locale, timeZone)})`).join(', ') })}</p>}
       {stale.length > 0 && <p><b>{t('site.token.alert.stale')}</b> {t('site.token.alert.staleBody', { list: stale.map((x) => x.label).join(', ') })}</p>}
     </div>
   );
@@ -107,7 +107,7 @@ async function send(url: string, body: unknown, fallback: string) {
   if (!res.ok) throw new Error(data.error ?? fallback);
   return data;
 }
-function day(s: string | null, locale: string) { return s ? new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
+function day(s: string | null, locale: string, tz?: string) { return s ? new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }) : '—'; }
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 /** 클립보드 복사. 막혀 있으면(권한·http) 숨은 글상자로 한 번 더 시도한다 */
@@ -213,7 +213,7 @@ export function AgentTokenPanel({ tokens, entries, stories, records = false, hom
   presets?: boolean; school: School;
 }) {
   const router = useRouter();
-  const { t: tr, locale } = useI18n();
+  const { t: tr, locale, timeZone } = useI18n();
   // 61차 F5: 학사 꾸러미(정의 만들기·새 판) — 학사 문서실 라이선스가 있을 때. 켜기는 관리자가 /packages 에서 한다
   const kindChoices = [...(!homepage ? [] : stories ? ['story', 'page', 'news'] : ['page', 'news']), ...(records ? ['package'] : [])];
   const [label, setLabel] = useState(() => tr('site.token.defaultLabel'));
@@ -363,16 +363,16 @@ export function AgentTokenPanel({ tokens, entries, stories, records = false, hom
                   <td>{t.label}</td>
                   <td>{t.kinds.map((k) => kindLabel(tr, k)).join('·')} · {t.keys ? t.keys.map((k) => `/${k}`).join(' ') : tr('integ.all')}<br /><span className="fine">{t.perms.map((p) => permLabel(tr, p)).join('·')}</span></td>
                   <td><StatusBadge tone={st.tone}>{st.label}</StatusBadge></td>
-                  <td>{t.expires_at ? day(t.expires_at, locale) : tr('integ.noExpiry')}</td>
+                  <td>{t.expires_at ? day(t.expires_at, locale, timeZone) : tr('integ.noExpiry')}</td>
                   <td>{agentLabel(tr, t.agent_kind)}</td>
-                  <td>{day(t.last_used_at, locale)}</td>
+                  <td>{day(t.last_used_at, locale, timeZone)}</td>
                   <td data-testid="agent-token-sessions">
                     {t.sessions.length === 0 ? <span className="fine">{tr('site.token.noRecord')}</span> : (
                       <ul className="fine">{t.sessions.map((x, k) => <li key={k}>{x.session_label ?? tr('site.token.noSessionName')} · {x.operator ?? tr('site.token.noOperator')} <span className="muted">{tr('site.token.sessionUses', { n: x.n })}</span></li>)}</ul>)}
                     {t.sessions.length >= 2 && !t.revoked_at && (
                       <StatusBadge tone={t.perms.includes('autopublish') ? 'danger' : 'warning'}>{t.perms.includes('autopublish') ? tr('site.token.sharedAuto') : tr('site.token.shared')}</StatusBadge>)}
                   </td>
-                  <td>{tr('site.token.uses', { n: t.uses })}{t.recent.length > 0 && <ul className="fine">{t.recent.map((r, k) => <li key={k}>{did(tr, r)} · {day(r.created_at, locale)}{r.session_label || r.operator ? ` · ${[r.session_label, r.operator].filter(Boolean).join(' / ')}` : ''}</li>)}</ul>}</td>
+                  <td>{tr('site.token.uses', { n: t.uses })}{t.recent.length > 0 && <ul className="fine">{t.recent.map((r, k) => <li key={k}>{did(tr, r)} · {day(r.created_at, locale, timeZone)}{r.session_label || r.operator ? ` · ${[r.session_label, r.operator].filter(Boolean).join(' / ')}` : ''}</li>)}</ul>}</td>
                   <td>{!t.revoked_at && <span className="row-wrap">
                     <InstructionCopy t={t} school={school} />
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => extend(t.id)} aria-label={tr('site.token.extendAria', { name: t.label })}>{tr('site.token.extend')}</button>
