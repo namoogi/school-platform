@@ -3423,5 +3423,14 @@
   "err.timeZone": "The time zone name isn't valid.",
   "db.schoolTimeZone": "schools: The time zone name isn't valid.",
   "db.schoolTimeZoneAdmin": "Only school admins can change the time zone.",
-  "log.action.school.time_zone": "School time zone changed"
+  "log.action.school.time_zone": "School time zone changed",
+  "site.token.preset.legend": "Scope",
+  "site.token.preset.all": "Everything (website + academics)",
+  "site.token.preset.site": "Website",
+  "site.token.preset.package": "Academics (definitions and packages)",
+  "site.token.preset.hint": "An all-access token covers every website page, news post and story plus academic definitions and packages. No token changes student records (grades, attendance) directly.",
+  "apps.ai.title": "AI connection",
+  "apps.ai.lead": "Issue a token that hands one app, or all of them at once, to your AI. Paste the AI connection text into your AI chat.",
+  "apps.annex.title": "Annex apps",
+  "apps.annex.lead": "Apps your school built separately connect with their own credential (app secret). Put the app secret only in that app's server settings."
 }

@@ -3513,6 +3513,16 @@ export const CATALOG = {
   'db.schoolTimeZoneAdmin': '학교 관리자만 시간대를 바꿀 수 있습니다.',
   // 학교 시간대(156차) 기록
   'log.action.school.time_zone': '학교 시간대 변경',
+  // AI 연결 통합 발급(157차)
+  'site.token.preset.legend': '범위',
+  'site.token.preset.all': '전체(홈페이지 + 학사)',
+  'site.token.preset.site': '홈페이지',
+  'site.token.preset.package': '학사(정의·꾸러미)',
+  'site.token.preset.hint': '전체 토큰은 홈페이지의 모든 쪽·소식·동화와 학사 정의·꾸러미를 함께 다룹니다. 학생 기록(성적·출결 등)은 어떤 토큰으로도 직접 바꾸지 않습니다.',
+  'apps.ai.title': 'AI 연결',
+  'apps.ai.lead': '학교에서 쓰는 앱마다, 또는 전부를 한 번에 AI에 맡기는 토큰을 발급합니다. 발급하면 나오는 AI 연결 글을 AI 대화창에 붙여 넣으세요.',
+  'apps.annex.title': '별관 앱',
+  'apps.annex.lead': '학교가 따로 만든 앱은 앱마다 자격(앱 비밀값)으로 이어집니다. 앱 비밀값은 그 앱의 서버 설정에만 넣습니다.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

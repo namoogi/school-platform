@@ -205,10 +205,12 @@ function InstructionCopy({ t, school }: { t: TokenRow; school: School }) {
   );
 }
 
-export function AgentTokenPanel({ tokens, entries, stories, records = false, homepage = true, school }: {
+export function AgentTokenPanel({ tokens, entries, stories, records = false, homepage = true, presets = false, school }: {
   tokens: TokenRow[]; entries: Entry[]; stories: boolean; records?: boolean;
   /** 153차: 홈페이지 기능이 없으면(학사만 쓰는 학교, /packages 에서 엶) 꾸러미 종류만 고른다 */
-  homepage?: boolean; school: School;
+  homepage?: boolean;
+  /** 157차: 학교 앱(/apps)의 통합 발급 — 범위 묶음(전체 · 홈페이지 · 학사)을 먼저 고른다 */
+  presets?: boolean; school: School;
 }) {
   const router = useRouter();
   const { t: tr, locale, timeZone } = useI18n();
@@ -220,7 +222,12 @@ export function AgentTokenPanel({ tokens, entries, stories, records = false, hom
   const [extendDays, setExtendDays] = useState('365');
   // 155차(2026-11-29 사용자 지시 '홈페이지에서 발급한 토큰은 홈페이지 전체 수정·저장·삭제가 가능해야'): 기본 범위 = 홈페이지 전체
   // (쪽·소식·동화 모든 주소 + 읽기·올리기·만들기·고치기·보관·공개). 자동 공개만 따로 고른다. 좁히려면 아래에서 빼면 된다.
-  const [kinds, setKinds] = useState<string[]>(() => (homepage ? kindChoices.filter((k) => k !== 'package') : kindChoices.slice(0, 1)));
+  // 157차: 범위 묶음. 전체 = 이 학교가 켠 홈페이지 종류 + 학사 꾸러미 전부
+  const presetChoices = presets ? [...(homepage && records ? ['all'] : []), ...(homepage ? ['site'] : []), ...(records ? ['package'] : [])] : [];
+  const kindsOf = (p: string) => (p === 'all' ? kindChoices : p === 'site' ? kindChoices.filter((k) => k !== 'package') : ['package']);
+  const [preset, setPreset] = useState<string | null>(presetChoices[0] ?? null);
+  const [kinds, setKinds] = useState<string[]>(() => (preset ? kindsOf(preset)
+    : homepage ? kindChoices.filter((k) => k !== 'package') : kindChoices.slice(0, 1)));
   const [keys, setKeys] = useState<string[]>([]);
   const [perms, setPerms] = useState<string[]>(['read', 'upload', 'create', 'edit', 'archive', 'publish']);
   const [issued, setIssued] = useState<{ token: string; agent: string; scope: Scope } | null>(null);
@@ -278,6 +285,18 @@ export function AgentTokenPanel({ tokens, entries, stories, records = false, hom
             {DAYS.map((d) => <option key={d} value={d}>{dayLabel(tr, d)}</option>)}
           </select>
         </Field>
+        {presetChoices.length > 1 && (
+          <fieldset data-testid="agent-token-preset">
+            <legend>{tr('site.token.preset.legend')}</legend>
+            <div className="row-wrap">
+              {presetChoices.map((p) => (
+                <label key={p} className="radio"><input type="radio" name="agent-token-preset" checked={preset === p}
+                  onChange={() => { setPreset(p); setKinds(kindsOf(p)); setKeys([]); }} />{tr(`site.token.preset.${p}` as MsgKey)}</label>
+              ))}
+            </div>
+            <p className="fine">{tr('site.token.preset.hint')}</p>
+          </fieldset>
+        )}
         <fieldset data-testid="agent-token-kinds">
           <legend>{tr('site.token.kinds')}</legend>
           <div className="row-wrap">

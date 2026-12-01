@@ -1672,6 +1672,24 @@ try {
     assert.doesNotMatch(await h.textContent('[data-testid=pkg-agent-tokens] form'), /동화|소식/);
     await ctx.close();
   });
+  await step('157차: 학교 앱 — AI 연결 통합 발급(전체 = 홈페이지 + 학사, 앱별로 좁히기)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const h = await ctx.newPage();
+    await login(h, 'admin-a@school-a.test', 'demo-pass-a');
+    await h.goto(`${BASE}/apps`);
+    await h.locator('[data-testid=agent-token-preset]').waitFor();
+    assert.equal(await h.isChecked('[data-testid=agent-token-preset] label:has-text("전체") input'), true);
+    for (const k of ['쪽', '소식', '학사 꾸러미']) assert.equal(await h.isChecked(`[data-testid=agent-token-kinds] label:text-is("${k}") input`), true, k);
+    for (const p of ['만들기', '보관']) assert.equal(await h.isChecked(`[data-testid=agent-token-perms] label:text-is("${p}") input`), true, p);
+    await h.click('[data-testid=agent-token-issue]');
+    assert.match((await h.textContent('[data-testid=agent-token-value]')).trim(), /^agt_[0-9a-f]{64}$/);
+    assert.match(await h.inputValue('[data-testid=agent-connect-text]'), /\/api\/agent\/definitions/);
+    // 홈페이지만으로 좁히면 학사 꾸러미가 빠진다
+    await h.check('[data-testid=agent-token-preset] label:text-is("홈페이지") input');
+    assert.equal(await h.isChecked('[data-testid=agent-token-kinds] label:text-is("학사 꾸러미") input'), false);
+    assert.equal(await h.isChecked('[data-testid=agent-token-kinds] label:text-is("쪽") input'), true);
+    await ctx.close();
+  });
   await step('62차 F6: 학생 열람 계정 — 관리자가 설정에서 만들기 → 학생 로그인은 /my(내 기록)로, 교직원 화면은 못 봄 → 관리자가 끝내기', async () => {
     // 합성 학생 1명과 그 학생의 로그인 계정(비밀번호 로그인은 시험용 시드 방식과 같다)
     const db = new pg.Client({ connectionString: DB_URL });
