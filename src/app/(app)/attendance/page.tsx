@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { todayIn } from '@/lib/time';
 import { loadForPage } from '@/lib/page';
 import { listSchoolLevels } from '@/lib/people';
 import { codes } from '@/lib/foundation';
@@ -17,9 +18,9 @@ const isDay = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 /** 74차: 출결 — 하루 출결부(학교급 × 날짜), 수업일 달력, 기간 요약(재적 수업일 분모·만성 결석·출석 2/3) */
 export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ day?: string; level?: string; from?: string; to?: string }> }) {
   const sp = await searchParams;
-  const today = new Date().toISOString().slice(0, 10);
-  const day = isDay(sp.day) ? sp.day! : today;
   const data = await loadForPage(async ({ db, school }) => {
+    // 156차: 오늘은 학교 시간대로(UTC로 잡으면 한국 아침 9시 전에는 어제)
+    const day = isDay(sp.day) ? sp.day! : todayIn(school.timeZone);
     const levels = await listSchoolLevels(db, school.id);
     const level = levels.find((l) => l.id === sp.level) ?? levels[0] ?? null;
     const year = await yearOfDay(db, school.id, day);
@@ -31,12 +32,12 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       ? await Promise.all(rows.map(async (r) => ({ ...r, s: await attendanceSummary(db, school.id, r.person_id, from, to) })))
       : [];
     return {
-      levels, level, year, from, to, rows, month, summaries, uiLang: await userLang(db),
+      day, levels, level, year, from, to, rows, month, summaries, uiLang: await userLang(db),
       kinds: (await codes(db, school.id, 'attendance_kind', day)).filter((c) => c.attrs?.period_level !== true),
       reasons: await codes(db, school.id, 'attendance_reason', day),
     };
   }, { module: 'records' });
-  const { school, levels, level, year, from, to, rows, month, summaries, kinds, reasons, uiLang } = data;
+  const { school, day, levels, level, year, from, to, rows, month, summaries, kinds, reasons, uiLang } = data;
   const admin = school.isAdmin;
   const { t, lang } = await getI18n(uiLang, school.locale);
   const CAL = Object.fromEntries(CAL_KINDS.map((k) => [k, t(`cal.kind.${k}` as MsgKey)]));

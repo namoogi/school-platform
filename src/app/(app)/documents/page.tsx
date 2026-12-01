@@ -43,7 +43,7 @@ export default async function DocumentsPage() {
                   <Link href={`/documents/${d.id}`}>{d.snapshot.template.title}</Link>
                   <span className="tag">{d.revision_number === 1 ? t('docs.firstIssue') : t('docs.revisionN', { n: d.revision_number - 1 })}</span>
                   {d.superseded_by && <span className="tag amber">{t('docs.hasRevision')}</span>}
-                  <small className="muted">{t('docs.itemMeta', { rule: d.snapshot.rule.version, tpl: d.snapshot.template.version, when: new Date(d.published_at).toLocaleString(locale, { timeZone: 'Asia/Seoul' }) })}</small>
+                  <small className="muted">{t('docs.itemMeta', { rule: d.snapshot.rule.version, tpl: d.snapshot.template.version, when: new Date(d.published_at).toLocaleString(locale, { timeZone: school.timeZone }) })}</small>
                 </li>
               ))}
             </ul>

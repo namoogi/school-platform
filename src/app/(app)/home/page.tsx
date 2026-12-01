@@ -17,7 +17,6 @@ type ModuleCard = {
 };
 
 // 날짜는 화면 언어 형식으로. 시간대는 아직 서울 고정(학교 시간대 설정이 생기면 그것을 쓴다)
-const KST = 'Asia/Seoul';
 
 /**
  * 25차 홈 (ADR 0006 학사 업무형): 업무 카드 격자 + 오른쪽 할 일·최근 기록 열.
@@ -35,8 +34,8 @@ export default async function HomePage() {
   }));
 
   const { t, locale } = await getI18n(uiLang, school.locale);
-  const fmtDay = (d: Date) => d.toLocaleDateString(locale, { timeZone: KST, month: 'long', day: 'numeric', weekday: 'short' });
-  const fmtTime = (d: string) => new Date(d).toLocaleString(locale, { timeZone: KST, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const fmtDay = (d: Date) => d.toLocaleDateString(locale, { timeZone: school.timeZone, month: 'long', day: 'numeric', weekday: 'short' });
+  const fmtTime = (d: string) => new Date(d).toLocaleString(locale, { timeZone: school.timeZone, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const v = (n: number) => t('common.version', { v: n });
   const how = (d: string) => t(d === 'accepted' ? 'rule.decision.accepted' : 'rule.decision.edited');
   const parsed = sources.filter((s) => s.kind === 'file');

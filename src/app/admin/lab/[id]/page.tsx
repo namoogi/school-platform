@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PLATFORM_TZ } from '@/lib/time';
 import { loadForPlatform } from '@/lib/page';
 import { activeSessions, directivesOf, getItem, listItems } from '@/lib/lab';
 import { getI18n, userLang } from '@/lib/i18n/server';
@@ -34,7 +35,7 @@ export default async function LabItemPage({ params }: { params: Promise<{ id: st
       <PageHeader title={item.title} crumbs={[{ label: t('nav.group.platform') }, { label: t('nav.lab.title'), href: '/admin/lab' }, { label: kind.label }]}
         status={<StatusBadge tone={DONE.has(item.status) ? 'success' : 'info'}>{kind.statuses[item.status] ?? item.status}</StatusBadge>}
         meta={<><span>{kind.label}</span><span>{t('lab.metaPriority', { p: priorities[item.priority] })}</span>{item.due_date && <span>{t('lab.due', { date: item.due_date })}</span>}
-          <span>{t('lab.edited', { when: new Date(item.updated_at).toLocaleString(locale) })}</span>{item.history_count > 0 && <span>{t('lab.changes', { n: item.history_count })}</span>}</>}
+          <span>{t('lab.edited', { when: new Date(item.updated_at).toLocaleString(locale, { timeZone: PLATFORM_TZ }) })}</span>{item.history_count > 0 && <span>{t('lab.changes', { n: item.history_count })}</span>}</>}
         actions={<Link className="btn" href="/admin/lab">{t('lab.cards')}</Link>} />
       <div className="lab-detail">
         <article className="card lab-doc" data-testid="lab-doc">
@@ -70,14 +71,14 @@ export default async function LabItemPage({ params }: { params: Promise<{ id: st
               <div className="lab-thread-head">
                 <strong>#{d.no}</strong>
                 <StatusBadge tone={STATUS[d.status as Status]?.tone === 'success' ? 'success' : STATUS[d.status as Status]?.tone === 'warning' ? 'warning' : 'info'}>{ctrlStatus(d.status)}</StatusBadge>
-                <span className="muted small-text">{new Date(d.created_at).toLocaleString(locale)}{d.assignee_session ? ` · ${names[d.assignee_session] ?? d.assignee_session}` : ''}</span>
+                <span className="muted small-text">{new Date(d.created_at).toLocaleString(locale, { timeZone: PLATFORM_TZ })}{d.assignee_session ? ` · ${names[d.assignee_session] ?? d.assignee_session}` : ''}</span>
                 <Link className="small-text" href={`/admin/control#r-${d.no}`}>{t('lab.inControl')}</Link>
               </div>
               <ul className="lab-msgs">{d.messages.filter((m) => m.body).map((m) => (
                 <li key={m.id} className={`lab-msg lab-msg-${m.author}`}>
                   <span className="lab-msg-who">{m.author in WHO ? t(WHO[m.author]) : m.author}{m.author_session ? ` · ${names[m.author_session] ?? t('chat.session')}` : ''}</span>
                   {m.author === 'user' ? <p className="prewrap">{m.body}</p> : <RichDoc body={m.body} t={t} />}
-                  <span className="muted small-text">{new Date(m.created_at).toLocaleString(locale)}{m.author === 'user' ? t(m.delivered_at ? 'lab.delivered' : 'lab.awaiting') : ''}</span>
+                  <span className="muted small-text">{new Date(m.created_at).toLocaleString(locale, { timeZone: PLATFORM_TZ })}{m.author === 'user' ? t(m.delivered_at ? 'lab.delivered' : 'lab.awaiting') : ''}</span>
                 </li>))}</ul>
             </li>))}</ol>)}
         <DirectiveForm item={{ id: item.id, title: item.title }} sessions={sessions} />

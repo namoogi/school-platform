@@ -26,7 +26,7 @@ type Tab = Kind | 'all';
 /** 81차: 연구소 — 카드 격자로 한눈에. 카드는 요약·진행(할 일·지침)·도식 수를 보이고, 누르면 상세(표·도식·지침)로 간다 */
 export function LabBoard({ items, kinds, priorities, counts }: { items: Item[]; kinds: Kinds; priorities: Priorities; counts: Counts }) {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const [showClosed, setShowClosed] = useState(false);
@@ -113,7 +113,7 @@ export function LabBoard({ items, kinds, priorities, counts }: { items: Item[]; 
                 {dc && <span>{t('lab.directives', { done: dc.done, total: dc.total })}</span>}
                 {i.due_date && <span>{t('lab.due', { date: i.due_date })}</span>}
                 {i.tags.slice(0, 3).map((tag) => <span key={tag} className="tag">#{tag}</span>)}
-                <span className="lab-card-date">{new Date(i.updated_at).toLocaleDateString(locale)}</span>
+                <span className="lab-card-date">{new Date(i.updated_at).toLocaleDateString(locale, { timeZone })}</span>
               </div>
             </li>
           );

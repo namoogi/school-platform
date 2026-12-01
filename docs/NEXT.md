@@ -120,7 +120,7 @@ UI를 바꾸면 `docs/UI_REVIEW.md`: 로컬 서버 → `npm run ui:review -- <�
   - Playwright는 `chromium.launch({ proxy: { server: process.env.HTTPS_PROXY } })`로 띄운다.
 
 ## 세션 분담 (2026-11-23 사용자 결정)
-세션 목록·만드는 규약은 `docs/automation/SCHOOL-SESSIONS.md`(ADR 0013). 관제 세션 `session_013RZyUnii47zkGXkmqAhPmt`이 조정한다. 학교·기능 세션은 그 학교·기능만, 공통 지침·데이터 모델 변경은 관제 몫.
+세션 목록·만드는 규약은 `docs/automation/SCHOOL-SESSIONS.md`(ADR 0013). 관제 세션 `session_013RZyUnii47zkGXkmqAhPmt`이 조정한다. 서브 세션의 Codex 상담은 이 관제 세션에 메시지로 보낸다(`docs/automation/CODEX-RELAY.md`, 158차). 학교·기능 세션은 그 학교·기능만, 공통 지침·데이터 모델 변경은 관제 몫.
 - **규모 설계**(44차, ADR 0019): 1,000곳까지 Vercel·Supabase·R2 유지. 다음 차례 A2 공개 캐시 → A3 연결 → A4 마이그레이션 분리 → A5 학교 떼어 내기. 첫 유료 학교 전 Vercel Pro(약관).
 - **파일 저장소·사용량**(43차, ADR 0018): 새 그림·PDF는 R2(비공개, 서명 주소, 버킷 `onschools-assets`, 키 `s/<school_id>/…`), R2 설정(환경 변수)이 없는 곳(로컬·시험·새 배포)은 DB에 둔다. 128차(ADR 0047)에 운영 홈페이지 파일 165개를 R2로 옮기고 DB 사본을 비웠다(남은 DB 사본 0). 전체 관리 → 사용량·저장소. 세팅 `docs/SETUP-R2.md`.
 - **대화창**(41차, ADR 0017): 모든 관리 화면 상단 '대화'. 학교 관리자도 학교 AI·홈페이지 인터페이스·시스템 기능(전체 관리자 승인)을 대화로 요청하고, 맡은 세션이 `/api/control`로 답한다. 유료 API 자동 답변·첨부는 다음.

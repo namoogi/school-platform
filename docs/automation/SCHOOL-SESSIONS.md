@@ -25,6 +25,9 @@
 ## 관제 지시 받기 (당겨 오기)
 모든 서브 세션은 차례를 시작할 때·긴 작업 사이·끝내기 전에 `GET https://onschools.vercel.app/api/control/mine?session=<내 세션 id>`를 확인하고, 나온 일을 먼저 처리한다(`docs/automation/CONTROL-CENTER.md`). 관제의 `send_message`가 Claude 보안(신뢰 기기 확인)으로 막혀도 관제 통제가 끊기지 않게 하는 규칙이다.
 
+## Codex에게 물을 때 (158차)
+Codex CLI 로그인은 관제 세션 컨테이너에만 있다. 서브 세션은 코드 검토·설계 질문을 `[Codex 중계 요청]` 메시지로 관제 세션에 보내고, 관제가 읽기 전용으로 물어 답을 돌려준다. 형식·금지 사항은 `docs/automation/CODEX-RELAY.md`.
+
 ## 승인·결정이 필요할 때 (멈추지 않기, 2026-11-23 사용자 결정)
 서브 세션은 사용자에게 직접 묻고 멈추지 않는다. 사용자는 관제 대화에서 한꺼번에 답한다.
 1. **결정 카드를 올린다.** 사용자에게 물을 일이 생긴 그 자리에서 관제 센터 API(`POST /api/control/requests`, `docs/automation/CONTROL-CENTER.md`)로 올린다. 형식은 `docs/automation/DECISION-CARDS.md`(ADR 0048): 문 종류(한쪽 문·기한 진행·알림), 예/아니오 한 줄 질문, 바뀌는 것·안 바뀌는 것·되돌리는 길, 선택지 2~4개 + 추천안, 기한 진행이면 기한과 답이 없을 때 할 일. API를 못 쓰는 세션은 `send_message`로 관제에 같은 내용을 보내고, 관제가 대신 올린다.

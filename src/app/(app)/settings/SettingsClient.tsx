@@ -178,3 +178,30 @@ export function PortalAccountsPanel({ accounts, people }: { accounts: PortalRow[
     </>
   );
 }
+
+/** 156차: 학교 시간대. 화면의 날짜·시각과 '오늘'(출결·기록 기본 날짜)이 이 시간대를 따른다 */
+export function TimeZoneForm({ current, zones }: { current: string; zones: readonly string[] }) {
+  const router = useRouter();
+  const { t, post } = useText();
+  const [tz, setTz] = useState(current);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const list = zones.includes(current) ? zones : [current, ...zones];
+  async function save() {
+    try { await post('/api/settings/time-zone', { timeZone: tz }); setMsg({ text: t('settings.tz.saved') }); router.refresh(); }
+    catch (e) { setMsg({ text: (e as Error).message, error: true }); }
+  }
+  const now = (z: string) => new Date().toLocaleString('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return (
+    <div className="stack" data-testid="time-zone">
+      <div className="card-header"><div><h2>{t('settings.tz.title')}</h2><p>{t('settings.tz.lead')}</p></div></div>
+      <Field label={t('settings.tz.label')} hint={t('settings.tz.now', { time: now(tz) })}>
+        <select value={tz} onChange={(e) => { setTz(e.target.value); setMsg(null); }}>
+          {list.map((z) => <option key={z} value={z}>{z}</option>)}
+        </select>
+      </Field>
+      {msg && <p className={msg.error ? 'ui-error' : 'fine'} role={msg.error ? 'alert' : 'status'}>{msg.text}</p>}
+      <div className="form-actions"><button type="button" className="btn btn-primary btn-sm" disabled={tz === current} onClick={save}>{t('settings.tz.save')}</button></div>
+    </div>
+  );
+}
+

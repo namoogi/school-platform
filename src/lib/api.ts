@@ -3,7 +3,7 @@ import { asUser, type Db } from './db';
 import { currentUserId } from './auth';
 import { preferredSchoolId } from './context';
 import { AppError, localVars, ForbiddenError, NoSchoolError, NotFoundError, ValidationError } from './errors';
-import { currentSchool, hasModule, me, type Me, type ModuleKey, type School } from './services';
+import { currentSchool, hasModule, me, applyPersonalTimeZone, type Me, type ModuleKey, type School } from './services';
 import { BASE_LANG, CATALOG, type MsgKey } from './i18n/catalog';
 import { formatMessage, type Vars } from './i18n/format';
 import { dbMessage, localizeDbVars } from './i18n/db-messages';
@@ -61,7 +61,7 @@ export async function handleUser(req: Request, fn: (ctx: { db: Db; userId: strin
   if (!userId) return fail(401, 'err.loginRequired');
   if (req.method !== 'GET' && !sameOrigin(req)) return fail(403, 'err.badOrigin', { userId });
   try {
-    const result = await asUser(userId, (db) => fn({ db, userId }));
+    const result = await asUser(userId, async (db) => { await applyPersonalTimeZone(db); return fn({ db, userId }); });
     return NextResponse.json(result ?? { ok: true });
   } catch (e) {
     return errorResponse(e, { userId });
