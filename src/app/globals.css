@@ -2820,3 +2820,27 @@ html:has(.site[data-theme]:not([data-theme="campus"]):not([data-theme="dawn"]) .
 .site-app[data-size="s"] iframe { height: 24rem; }
 .site-app[data-size="l"] iframe { height: 52rem; }
 .site-app-open { margin: var(--ds-space-2) 0 0; font-size: var(--fs-body-sm); text-align: end; }
+
+/* 155차: 학교 홈페이지 관리 — 위쪽 탭 + 목록·편집 두 칸 / 설정 묶음 카드 */
+.content-inner:has(> .site-hub) { max-width: 1440px; }
+.site-hub { display: grid; gap: var(--ds-space-5); }
+.page-header:has(.site-hub-tabs) { padding-bottom: 0; border-bottom: 0; gap: var(--ds-space-4); }
+.site-hub-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+.site-hub-tabs a { white-space: nowrap; min-height: 44px; }
+.site-hub-tabs .count[data-tone="warn"] { background: var(--warning-bg); color: var(--warning-fg); }
+.site-hub-split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-default); overflow: hidden; min-height: 60vh; }
+.site-hub-list { border-right: 1px solid var(--border-default); overflow: auto; max-height: calc(100vh - 220px); }
+.site-hub-list ul { list-style: none; margin: 0; padding: 0; }
+.site-hub-detail { background: var(--surface-canvas); min-width: 0; padding: var(--ds-space-5) var(--ds-space-6) var(--ds-space-8); display: grid; gap: var(--ds-space-4); align-content: start; container-type: inline-size; }
+.site-settings { display: grid; gap: var(--ds-space-4); }
+.site-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--ds-space-4); align-items: start; }
+.site-settings-grid h2 { font-size: var(--fs-heading-sm); }
+.site-settings-save { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--ds-space-3); padding: var(--ds-space-3) 0; background: var(--surface-canvas); border-top: 1px solid var(--border-subtle); }
+.site-settings-save .banner { margin: 0; flex: 1; }
+@media (max-width: 900px) {
+  .site-hub-split { grid-template-columns: 1fr; }
+  .site-hub-list { border-right: 0; border-bottom: 1px solid var(--border-default); max-height: 40vh; }
+  .site-hub-detail { padding: var(--ds-space-4); }
+}
+/* 하위 쪽(메뉴 상위가 있는 쪽)은 들여 써서 메뉴 구조가 보이게 */
+.site-hub-list .site-entry-card[data-child="true"] .triage-item { padding-left: calc(var(--ds-space-4) + var(--ds-space-5)); }

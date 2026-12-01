@@ -5,7 +5,8 @@ import { getSettings, listEntries, LANG_LABEL, SITE_THEMES, type Lang } from '@/
 import { SITE_TEMPLATES } from '@/lib/site-templates';
 import { type FacetFilter } from '@/lib/site-template-facets';
 import type { MsgKey } from '@/lib/i18n/catalog';
-import { PageHeader, StatusBadge } from '@/components/ui';
+import { StatusBadge } from '@/components/ui';
+import { loadHub, SiteHub } from '../SiteHub';
 import { MigrateStart } from './TemplatesClient';
 import { TemplateFacetGrid } from './TemplateFacets';
 import { PickerTabs } from './PickerTabs';
@@ -14,20 +15,19 @@ import { getI18n, userLang } from '@/lib/i18n/server';
 /** 65차(ADR 0031): 홈페이지 템플릿 둘러보기 — 형식 7종. 미리보기 후 고르면 시안 쪽을 만든다 */
 export default async function TemplatesPage({ searchParams }: { searchParams: Promise<FacetFilter & { tab?: string }> }) {
   const sp = await searchParams;
-  const { pages, school, settings, uiLang } = await loadForPage(async ({ db, school }) => ({
-    uiLang: await userLang(db),
-    pages: (await listEntries(db, school.id)).filter((e) => e.kind === 'page').map((e) => e.key),
-    settings: await getSettings(db, school.id),
-  }), { module: 'homepage' });
+  const { pages, school, settings, hub, uiLang } = await loadForPage(async ({ db, school }) => {
+    const entries = await listEntries(db, school.id);
+    const settings = await getSettings(db, school.id);
+    return { uiLang: await userLang(db), pages: entries.filter((e) => e.kind === 'page').map((e) => e.key), settings, hub: await loadHub(db, school, settings, entries) };
+  }, { module: 'homepage' });
   const { t } = await getI18n(uiLang, school.locale);
   const designName = (k: string | null | undefined) => (k ? siteLabel(t, 'theme', k, SITE_THEMES.find((x) => x.key === k)?.name ?? k) : null);
   const filter: FacetFilter = { nav: sp.nav, first: sp.first, content: sp.content };
   const siteState = { exists: !!settings, open: !!settings?.is_open, theme: settings?.theme ?? null, themeName: designName(settings?.theme) };
   return (
     <>
-      <PageHeader title={t('site.tpl.title')} crumbs={[{ label: t('nav.site.title'), href: '/site' }, { label: t('site.tpl.crumb') }]}
-        description={t('site.tpl.description')}
-        meta={<span>{t('site.tpl.pageCount', { n: pages.length })}</span>} />
+      <SiteHub data={hub} current="templates" t={t} />
+      <p className="fine muted">{t('site.tpl.description')} · {t('site.tpl.pageCount', { n: pages.length })}</p>
       {/* 138차 후속(2026-11-28 사용자 지시): 템플릿이 첫 탭, 기존 홈페이지 가져오기가 둘째 탭(가져오기는 학교 관리자만) */}
       {(() => {
         const browse = (
