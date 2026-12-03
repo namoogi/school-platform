@@ -1,5 +1,7 @@
 import type { Content } from './site';
 import type { SiteTemplate } from './site-templates';
+import { splitSubmenuPages } from './site-template-split';
+import { autoFiller, type AutoCtx, type AutoLang } from './site-template-autosample';
 
 /**
  * 86차: 템플릿 미리보기용 '예시 내용' — 지어낸 가상 학교로 안내 자리 `[ … ]`를 채워 완성 모습을 보여 준다.
@@ -23,6 +25,10 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
     school: '물빛초등학교',
     images: [{ at: ['home', 'blocks', 0, 'asset'], name: 'notice-hero' }],
     text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[알림 학교 숫자 제목]': '한 해의 물빛초', '[알림 학교 숫자 1]': '312명', '[알림 학교 숫자 1 설명]': '함께 배우는 학생', '[알림 학교 숫자 2]': '18학급', '[알림 학교 숫자 2 설명]': '1~6학년', '[알림 학교 숫자 3]': '42년', '[알림 학교 숫자 3 설명]': '마을과 함께한 시간', '[알림 버스 안내]': '배움로 정류장에서 내려 2분, 마을버스 3·5번', '[알림 도보 안내]': '물빛공원 쪽 통학로는 등교 시간에 자원봉사 학부모가 지킵니다', '[알림 주차 안내]': '방문 차량은 후문 주차장(10대)을 이용해 주세요', '[알림 급식 질문 1]': '알레르기가 있으면 어떻게 하나요?', '[알림 급식 답 1]': '학기 초 조사서에 적어 주시면 대체 반찬을 준비합니다.', '[알림 급식 질문 2]': '식단은 어디서 보나요?', '[알림 급식 답 2]': '매주 금요일 알림에 다음 주 식단을 올립니다.', '[알림 상담 신청 방법]': '담임 선생님께 알림장이나 전화로 알려 주세요', '[알림 상담 일정 확인]': '이틀 안에 가능한 시간을 안내해 드립니다', '[알림 상담 진행]': '방문·전화 중 편한 방법으로 30분 정도 이야기합니다',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[학교 소개: 여는 글 두 문장]': '물빛초는 마을과 함께 아이들을 키워 온 학교입니다. 인사말부터 오시는 길까지 학교를 처음 만나는 분께 필요한 내용을 모았습니다.', '[학교 생활: 여는 글 두 문장]': '일정·급식·방과후·상담처럼 날마다 찾는 학교생활 안내입니다. 바뀐 내용은 알림에도 함께 올립니다.', '[입학·전학: 여는 글 두 문장]': '입학과 전학은 절차와 서류만 갖추면 어렵지 않습니다. 궁금한 점은 행정실이 차근차근 안내합니다.', '[하위 쪽 문의 안내 한 줄]': '행정실(평일 오전 9시~오후 5시)로 전화 주시거나 학교로 직접 찾아오세요. 담당 선생님을 연결해 드립니다.',
       ...contact('물빛초등학교', '000-000-0000', 'office@example.org', '가상시 물빛구 배움로 12', '서로 배우고 함께 자라는 마을 학교'),
       // 107차(가상 예시)
       '[입학·전학 안내 한 줄]': '전입 서류와 첫날 안내',
@@ -46,8 +52,9 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
       '[개교·주요 일]': '물빛초등학교 개교(6학급)',
       '[주요 일]': '마을 연계 생태 교육 시작, 학교 숲 조성',
       '[주소·대중교통·주차]': '가상시 물빛구 배움로 12 · 물빛시장 정류장 하차 후 도보 5분 · 후문 방문자 주차장(10대)',
-      '[월]': '11월',
-      '[주요 일정]': '11일 재량 휴업 · 20~24일 학부모 상담 주간 · 28일 학예회',
+      '[알림 달 1]': '11월', '[알림 달 1 일정]': '11일 재량 휴업 · 20~24일 학부모 상담 주간 · 28일 학예회',
+      '[알림 달 2]': '12월', '[알림 달 2 일정]': '5일 진로 체험의 날 · 19일 2학기 발표회 · 24일 겨울방학식',
+      '[알림 달 3]': '1월', '[알림 달 3 일정]': '방학 중 돌봄교실 운영 · 22일 신입생 예비 소집',
       '[급식 운영 안내 · 이번 달 식단표는 PDF로 올려 주세요]': '점심은 학교 급식실에서 직접 조리합니다. 이번 달 식단표는 첨부 파일로 올려 두었습니다.',
       '[운영 시간·신청 방법]': '방과후 수업은 오후 1시 50분부터 4시까지, 돌봄교실은 오후 6시까지 운영합니다. 신청은 학기 시작 2주 전에 가정통신문으로 받습니다.',
       // 126차(가상 예시): 학교 상징·상담·가정통신문
@@ -69,6 +76,10 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
       // 124차 뒤(선생님): 풍성한 밥상 사진은 학교 모습과 어긋나 사계절 다섯째 칸·공동체 쪽에서 뺐다
       { at: ['home', 'blocks', 3, 'items', 4, 'asset'], name: 'story-learning' }],
     text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[이야기 가치 장면 제목]': '숲에서 다툼을 푸는 시간', '[이야기 가치 장면 글]': '다툼이 생기면 아이들은 숲속 둥근 자리에 모여 서로의 말을 끝까지 듣습니다. 존중은 규칙이 아니라 날마다 연습하는 습관입니다.', '[이야기 배움 흐름 1]': '질문 찾기', '[이야기 배움 흐름 1 설명]': '숲과 마을에서 궁금한 것을 모읍니다', '[이야기 배움 흐름 2]': '함께 탐구', '[이야기 배움 흐름 2 설명]': '관찰하고 기록하고 책과 사람에게 묻습니다', '[이야기 배움 흐름 3]': '나누기', '[이야기 배움 흐름 3 설명]': '배운 것을 발표하고 마을에 돌려줍니다', '[이야기 배움 질문 1]': '교과서도 쓰나요?', '[이야기 배움 답 1]': '네. 교과서는 기본 자료로 쓰고, 숲과 마을의 경험으로 넓힙니다.', '[이야기 배움 질문 2]': '평가는 어떻게 하나요?', '[이야기 배움 답 2]': '학기마다 배움 기록과 작품을 함께 보며 서술로 돌아봅니다.', '[이야기 하루 장면 제목]': '점심 뒤 숲 산책', '[이야기 하루 장면 글]': '점심을 먹고 나면 학년이 섞여 숲길을 걷습니다. 큰 아이가 작은 아이의 손을 잡고, 계절이 바뀌는 것을 함께 봅니다.',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[하위 쪽 문의 안내 한 줄]': '학교 둘러보기와 상담은 언제든 열려 있습니다. 편한 날을 알려 주세요.',
       ...contact('숲속이야기학교', '000-000-0000', 'hello@example.org', '가상시 숲길면 오솔길 7', '숲에서 묻고, 함께 답을 찾는 학교'),
       // 107차: 바로가기·숫자 띠·일정·목소리·입학 안내(가상 예시)
       '[이야기 바로가기 설명 1]': '아이의 질문에서 시작하는 배움', '[이야기 바로가기 설명 2]': '숲길에서 저녁 나눔까지', '[이야기 바로가기 설명 3]': '견학·상담·지원 순서', '[이야기 바로가기 설명 4]': '학교의 이야기와 알림',
@@ -124,6 +135,10 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
     school: '새솔아카데미',
     images: [{ at: ['home', 'blocks', 0, 'asset'], name: 'admissions-hero' }, { at: ['home', 'blocks', 2, 'items', 0, 'asset'], name: 'admissions-class' }, { at: ['home', 'blocks', 2, 'items', 1, 'asset'], name: 'admissions-books' }, { at: ['home', 'blocks', 2, 'items', 2, 'asset'], name: 'admissions-mentor' }],
     text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[입학형 과정 1]': '중학 과정', '[Programme 1]': 'Middle years', '[입학형 과정 1 설명]': '기초 학력과 탐구 습관을 다지는 3년', '[Programme 1 note]': 'Three years building core skills and habits of inquiry', '[입학형 과정 2]': '고등 과정', '[Programme 2]': 'Senior years', '[입학형 과정 2 설명]': '진로 탐색과 심화 선택 과목의 3년', '[Programme 2 note]': 'Three years of electives and career exploration', '[입학형 졸업생 1]': '2019년 졸업생', '[Graduate 1]': 'Class of 2019', '[입학형 졸업생 이야기 1]': '스스로 계획을 세우는 법을 배운 덕분에 대학 공부가 낯설지 않았어요.', '[Graduate story 1]': 'Learning to plan my own work made university feel familiar.', '[입학형 졸업생 2]': '2021년 졸업생', '[Graduate 2]': 'Class of 2021', '[입학형 졸업생 이야기 2]': '졸업 프로젝트로 시작한 일이 지금의 직업이 되었습니다.', '[Graduate story 2]': 'My graduation project turned into the work I do today.', '[입학형 지원 질문 1]': '장학금이 있나요?', '[Support question 1]': 'Are scholarships available?', '[입학형 지원 답 1]': '가정 형편에 따라 학비의 일부를 지원하는 장학 제도가 있습니다.', '[Support answer 1]': 'Need-based scholarships cover part of the tuition.', '[입학형 지원 질문 2]': '분할 납부가 되나요?', '[Support question 2]': 'Can fees be paid in instalments?', '[입학형 지원 답 2]': '학기 학비를 세 번에 나누어 낼 수 있습니다.', '[Support answer 2]': 'Termly fees can be paid in three instalments.',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[교육과정: 여는 글 두 문장]': '기초를 단단히 다지고, 학년이 오를수록 스스로 고르는 수업이 늘어납니다. 교과 밖 배움도 교육과정의 한 부분입니다.', '[Curriculum: two opening sentences]': 'Strong foundations first, then more choice as students grow. Learning beyond the classroom is part of the curriculum too.', '[하위 쪽 문의 안내 한 줄]': '입학 상담실이 평일 오후에 전화와 메일로 답해 드립니다.', '[One line on how to ask us]': 'Our admissions office answers calls and emails on weekday afternoons.',
       ...contact('새솔아카데미', '000-000-0000', 'admissions@example.org', '가상시 새솔구 미래로 30', '작은 학급, 깊은 배움'),
       // 126차(가상 예시): 졸업 후 진로·비교과·입학 설명회
       '[입학 진로 1]': '4년제 대학 진학 82%', '[입학 진로 1 설명]': '최근 3년 졸업생 평균(가상 수치)',
@@ -214,6 +229,10 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
       { at: ['how-we-learn', 'blocks', 0, 'asset'], name: 'project-hero' }, { at: ['admission', 'blocks', 4, 'asset'], name: 'project-market' },
       ...['project-river', 'project-market', 'project-work-6'].flatMap((name, n) => [{ at: ['how-we-learn', 'blocks', 2, 'items', n, 'asset'], name }, { at: ['home', 'blocks', 5, 'items', n, 'asset'], name }])],
     text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[프로젝트 원칙 1]': '진짜 질문', '[프로젝트 원칙 1 설명]': '교과서 밖, 우리 마을의 실제 문제에서 시작합니다', '[프로젝트 원칙 2]': '만들어 보기', '[프로젝트 원칙 2 설명]': '시제품을 만들고 고치며 배웁니다', '[프로젝트 원칙 3]': '공개하기', '[프로젝트 원칙 3 설명]': '결과를 마을 사람들 앞에서 발표합니다', '[프로젝트 발표회 장면 제목]': '마을 강당의 발표회', '[프로젝트 발표회 장면 글]': '학기 마지막 주, 학생들은 마을 강당에서 한 학기의 결과를 발표합니다. 주민들의 질문이 다음 학기의 주제가 되기도 합니다.', '[프로젝트 멘토 모집 안내]': '목공·농사·디자인 등 마을에서 일하시는 분을 멘토로 모십니다. 한 학기 두세 번이면 충분합니다.',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[배움의 방식: 여는 글 두 문장]': '질문에서 시작해 만들고, 발표하고, 돌아보는 한 학기의 흐름을 소개합니다. 멘토와 마을이 배움의 동반자입니다.', '[하위 쪽 문의 안내 한 줄]': '프로젝트 발표회나 작업실 견학을 원하시면 미리 연락 주세요.',
       ...contact('두레프로젝트학교', '000-000-0000', 'project@example.org', '가상시 두레읍 마당길 3', '질문에서 시작해 세상에 내놓는 배움'),
       // 107차(가상 예시)
       '[프로젝트 바로가기 설명 1]': '질문 → 탐구 → 산출 → 나눔', '[프로젝트 바로가기 설명 2]': '이번 학기 프로젝트 목록', '[프로젝트 바로가기 설명 3]': '공개 허가 받은 작품 기록', '[프로젝트 바로가기 설명 4]': '견학·상담·지원 순서',
@@ -262,6 +281,10 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
     school: '등불학교',
     images: [{ at: ['home', 'blocks', 0, 'asset'], name: 'mission-hero' }, { at: ['home', 'blocks', 2, 'asset'], name: 'mission-village' }],
     text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[사명 믿음 장면 제목]': '아침 기도로 여는 하루', '[Faith scene title]': 'A day that begins in prayer', '[사명 믿음 장면 글]': '선생님과 아이들은 아침마다 함께 기도하고 하루를 시작합니다. 믿음은 서로를 돌보는 작은 행동으로 이어집니다.', '[Faith scene story]': 'Teachers and children pray together each morning. Faith shows up in small acts of care for one another.', '[사명 후원 단계 1]': '신청서 작성', '[Giving step 1]': 'Fill in the form', '[사명 후원 단계 1 설명]': '후원 신청서를 메일로 받아 적어 보내 주세요', '[Giving step 1 note]': 'Request the form by email and send it back', '[사명 후원 단계 2]': '자동 이체', '[Giving step 2]': 'Set up a transfer', '[사명 후원 단계 2 설명]': '매달 정한 날에 정한 금액이 이체됩니다', '[Giving step 2 note]': 'A fixed amount is sent each month', '[사명 후원 단계 3]': '소식 받기', '[Giving step 3]': 'Receive updates', '[사명 후원 단계 3 설명]': '계절마다 아이들 소식과 재정 보고를 보내 드립니다', '[Giving step 3 note]': 'We send news and financial reports each season', '[사명 지난해 숫자 1]': '128명', '[Last year number 1]': '128', '[사명 지난해 숫자 1 설명]': '정기 후원자', '[Last year number 1 label]': 'monthly partners', '[사명 지난해 숫자 2]': '46명', '[Last year number 2]': '46', '[사명 지난해 숫자 2 설명]': '장학 지원 학생', '[Last year number 2 label]': 'students on scholarship', '[사명 지난해 숫자 3]': '12팀', '[Last year number 3]': '12', '[사명 지난해 숫자 3 설명]': '방문 봉사팀', '[Last year number 3 label]': 'visiting volunteer teams',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[함께하기: 여는 글 두 문장]': '정기 후원, 봉사, 기도로 학교와 함께할 수 있습니다. 보내 주신 마음이 어떻게 쓰이는지 투명하게 알려 드립니다.', '[Partner with us: two opening sentences]': 'You can partner with us through monthly giving, volunteering or prayer. We report openly on how every gift is used.', '[하위 쪽 문의 안내 한 줄]': '후원·방문 문의는 담당자가 메일로 답해 드립니다.', '[One line on how to ask us]': 'Our partnership team will reply to your email about giving or visits.',
       ...contact('등불학교', '000-000-0000', 'partner@example.org', '가상시 등불마을 언덕길 5', '배움으로 마을을 밝히는 학교'),
       // 126차(가상 예시): 걸어온 길·재정 보고·기도 제목
       '[사명 연혁 1]': '2009년', '[사명 연혁 1 내용]': '마을 교회 공부방에서 아이 여덟 명과 시작했습니다.', '[Mission year 1]': '2009', '[Mission year 1 note]': 'We began with eight children in a church study room.',
@@ -318,6 +341,15 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
       '[필요한 봉사]': '방학 영어 캠프, 교재 만들기, 시설 보수',
       '[기도 제목 받는 방법]': '메일로 신청하시면 달마다 기도 편지를 보내 드립니다.',
       '[쓰임 1]': '교사 생활비',
+      // 129차(가상 예시)
+      '[고백 2]': '배움은 함께 자라는 길입니다', '[사명 고백 2 설명]': '아이와 교사, 마을이 서로 배우는 공동체를 꿈꿉니다.',
+      '[고백 3]': '섬김으로 가르칩니다', '[사명 고백 3 설명]': '말보다 삶으로 보여 주는 교사가 되려 합니다.',
+      '[Belief 2]': 'Learning is a shared journey', '[Mission belief 2 note]': 'Children, teachers and the village learn from one another.',
+      '[Belief 3]': 'We teach by serving', '[Mission belief 3 note]': 'We aim to show with our lives, not only our words.',
+      '[쓰임 2]': '교재·급식', '[사명 쓰임 2 설명]': '예시 비율 · 아이들 교재와 점심 한 끼',
+      '[쓰임 3]': '통학 차량', '[사명 쓰임 3 설명]': '예시 비율 · 산골 마을 세 곳을 잇는 차량 운영',
+      '[Use 2]': 'Books and meals', '[Mission use 2 note]': 'Sample share · textbooks and a daily lunch',
+      '[Use 3]': 'School bus', '[Mission use 3 note]': 'Sample share · a bus linking three mountain villages',
       '[비율·설명]': '예시 비율 · 실제 재정 보고는 학교 자료대로 싣습니다.',
       '[담당자 연락처]': '후원 담당 000-000-0000 · partner@example.org',
     },
@@ -326,6 +358,10 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
     school: 'Mapleglen International School',
     images: [{ at: ['home', 'blocks', 0, 'asset'], name: 'international-hero' }, { at: ['home', 'blocks', 2, 'items', 0, 'asset'], name: 'international-early' }, { at: ['home', 'blocks', 2, 'items', 1, 'asset'], name: 'international-primary' }, { at: ['home', 'blocks', 2, 'items', 2, 'asset'], name: 'international-secondary' }],
     text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[국제 숫자 1]': '420명', '[Intl number 1]': '420', '[ตัวเลข 1]': '420 คน', '[국제 숫자 1 설명]': '재학생', '[Intl number 1 label]': 'students', '[คำอธิบายตัวเลข 1]': 'นักเรียน', '[국제 숫자 2]': '31개국', '[Intl number 2]': '31', '[ตัวเลข 2]': '31 ประเทศ', '[국제 숫자 2 설명]': '학생 국적', '[Intl number 2 label]': 'nationalities', '[คำอธิบายตัวเลข 2]': 'สัญชาติของนักเรียน', '[국제 숫자 3]': '1:9', '[Intl number 3]': '1:9', '[ตัวเลข 3]': '1:9', '[국제 숫자 3 설명]': '교사 대 학생', '[Intl number 3 label]': 'teacher to student ratio', '[คำอธิบายตัวเลข 3]': 'ครูต่อนักเรียน', '[국제 과정 질문 1]': '학기 중에 전학 와도 되나요?', '[Curriculum question 1]': 'Can students join mid-year?', '[คำถามหลักสูตร 1]': 'เข้าเรียนระหว่างปีได้ไหม', '[국제 과정 답 1]': '자리가 있으면 가능하며, 첫 두 주는 적응 지원을 합니다.', '[Curriculum answer 1]': 'Yes, when places allow, with two weeks of transition support.', '[คำตอบหลักสูตร 1]': 'ได้ หากมีที่ว่าง และมีการช่วยปรับตัวสองสัปดาห์แรก', '[국제 과정 질문 2]': '영어를 잘 못해도 되나요?', '[Curriculum question 2]': 'What if my child is new to English?', '[คำถามหลักสูตร 2]': 'ถ้าลูกยังไม่คล่องภาษาอังกฤษล่ะ', '[국제 과정 답 2]': '영어 지원 수업에서 수준에 맞춰 함께 배웁니다.', '[Curriculum answer 2]': 'Our English support classes meet each child at their level.', '[คำตอบหลักสูตร 2]': 'มีชั้นเรียนเสริมภาษาอังกฤษตามระดับของเด็ก', '[국제 돌봄 1]': '담임 교사', '[Care contact 1]': 'Homeroom teacher', '[ผู้ดูแล 1]': 'ครูประจำชั้น', '[국제 돌봄 1 설명]': '하루 생활과 학습의 첫 상담 창구', '[Care contact 1 note]': 'First point of contact for daily life and learning', '[รายละเอียดผู้ดูแล 1]': 'ช่องทางแรกเรื่องการเรียนและชีวิตประจำวัน', '[국제 돌봄 2]': '상담 교사', '[Care contact 2]': 'School counsellor', '[ผู้ดูแล 2]': 'ครูแนะแนว', '[국제 돌봄 2 설명]': '마음과 관계의 어려움을 비밀을 지켜 돕습니다', '[Care contact 2 note]': 'Confidential support for wellbeing and friendships', '[รายละเอียดผู้ดูแล 2]': 'ดูแลเรื่องจิตใจและความสัมพันธ์อย่างเป็นความลับ', '[국제 돌봄 3]': '아동 보호 책임자', '[Care contact 3]': 'Safeguarding lead', '[ผู้ดูแล 3]': 'ผู้รับผิดชอบการคุ้มครองเด็ก', '[국제 돌봄 3 설명]': '안전이 걱정될 때 바로 연락하세요', '[Care contact 3 note]': 'Contact straight away if you are worried about safety', '[รายละเอียดผู้ดูแล 3]': 'ติดต่อทันทีหากกังวลเรื่องความปลอดภัย',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[학교 소개: 여는 글 두 문장]': '여러 나라 가정이 함께 배우는 국제학교입니다. 환영 인사와 사명, 아이 보호 원칙을 소개합니다.', '[About: two opening sentences]': 'We are an international school where families from many countries learn together. Here you will find our welcome, mission and safeguarding commitments.', '[เกี่ยวกับเรา: สองประโยคเปิด]': 'โรงเรียนนานาชาติที่ครอบครัวจากหลายประเทศเรียนรู้ร่วมกัน ที่นี่มีคำต้อนรับ พันธกิจ และหลักการคุ้มครองเด็ก', '[교육과정: 여는 글 두 문장]': '유아부터 중등까지 이어지는 과정과 여러 언어 배움을 안내합니다. 학생마다 언어 수준에 맞춘 지원이 있습니다.', '[Curriculum: two opening sentences]': 'Our pathway runs from early years to secondary, with several languages along the way. Every student gets support matched to their language level.', '[หลักสูตร: สองประโยคเปิด]': 'หลักสูตรต่อเนื่องตั้งแต่ปฐมวัยถึงมัธยม พร้อมการเรียนหลายภาษา นักเรียนทุกคนได้รับการสนับสนุนตามระดับภาษา', '[입학: 여는 글 두 문장]': '문의부터 첫 등교까지의 과정과 학비를 안내합니다. 학기 중에도 자리가 있으면 입학할 수 있습니다.', '[Admissions: two opening sentences]': 'From first enquiry to first day, here is how admissions work and what it costs. Mid-year entry is possible when places are available.', '[การรับสมัคร: สองประโยคเปิด]': 'ขั้นตอนตั้งแต่สอบถามจนถึงวันแรกที่โรงเรียน และค่าเล่าเรียน รับสมัครระหว่างภาคเรียนได้หากมีที่ว่าง', '[학생 생활: 여는 글 두 문장]': '하루 일과, 방과 후 활동, 돌봄과 상담을 소개합니다. 아이들이 안전하고 즐겁게 지내도록 함께 살핍니다.', '[Student life: two opening sentences]': 'Read about the school day, activities and pastoral care. We look after every child so school is safe and joyful.', '[ชีวิตนักเรียน: สองประโยคเปิด]': 'กิจวัตรประจำวัน กิจกรรมหลังเลิกเรียน และการดูแลนักเรียน เราดูแลเด็กทุกคนให้ปลอดภัยและมีความสุข', '[하위 쪽 문의 안내 한 줄]': '입학처가 평일에 메일과 전화로 답해 드립니다.', '[One line on how to ask us]': 'Our admissions office replies by email and phone on weekdays.', '[ช่องทางสอบถามหนึ่งบรรทัด]': 'ฝ่ายรับสมัครตอบทางอีเมลและโทรศัพท์ในวันทำการ',
       '[School name]': 'Mapleglen International School', '[학교 이름]': '메이플글렌 국제학교', '[ชื่อโรงเรียน]': 'โรงเรียนนานาชาติเมเปิลเกลน',
       '[One sentence about the school]': 'A small international school where every child is known by name',
       '[학교 소개 한 문장]': '모든 아이의 이름을 아는 작은 국제학교',
@@ -334,12 +370,15 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
       '[Ages · programme]': ['Ages 3–5 · play-based learning', 'Ages 6–11 · inquiry units in English', 'Ages 12–18 · subject courses and capstone project'],
       '[One line about the school]': 'Known by name, ready for the world',
       '[Address]': '12 Example Road, Example City', '[Phone]': '000-000-0000', '[Email]': 'admissions@example.org',
-      '[Stage]': 'Early years → Primary → Secondary',
-      '[Programme · accreditation]': 'Sample programme names · accreditation details go here from school documents',
+      '[Intl stage 1]': 'Early years (ages 3–5)', '[Intl stage 1 programme]': 'Play-based learning in English and the home language',
+      '[Intl stage 2]': 'Primary (ages 6–11)', '[Intl stage 2 programme]': 'Inquiry units across subjects · sample programme name',
+      '[Intl stage 3]': 'Secondary (ages 12–18)', '[Intl stage 3 programme]': 'Subject courses and a capstone project · accreditation details from school documents',
       '[How]': 'Email or the enquiry form', '[Tour days]': 'Tuesdays and Thursdays, 9–11 am',
       '[Documents · assessment]': 'Application form, previous reports, a short English conversation',
       '[Enrolment]': 'Offer letter and enrolment within two weeks',
-      '[Fee]': 'Annual tuition', '[Amount · terms]': 'Sample figure · paid per term (actual fees from school documents)',
+      '[Intl fee 1]': 'Annual tuition', '[Intl fee 1 terms]': 'Sample figure · paid per term (actual fees from school documents)',
+      '[Intl fee 2]': 'Application fee', '[Intl fee 2 terms]': 'Sample figure · once, when you apply',
+      '[Intl fee 3]': 'Lunch and bus', '[Intl fee 3 terms]': 'Optional · billed monthly (sample)',
       '[Boarding / day students]': 'Day students',
       '[Daily life, activities, care]': 'School runs 8:00–15:30. Clubs include football, music and coding. A pastoral tutor meets each student weekly.',
       // 107차(sample)
@@ -373,6 +412,10 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
       { at: ['daily', 'blocks', 1, 'asset'], name: 'story-season-5' }, { at: ['admission', 'blocks', 4, 'asset'], name: 'kinder-class-1' },
       { at: ['about', 'blocks', 0, 'asset'], name: 'kinder-class-2' }],
     text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[유치원 공간 1]': '놀이 마당', '[유치원 공간 1 설명]': '모래 놀이와 물 놀이를 하는 바깥 공간', '[유치원 공간 2]': '그림책 방', '[유치원 공간 2 설명]': '낮잠 전 그림책을 읽는 조용한 방', '[유치원 공간 3]': '작은 텃밭', '[유치원 공간 3 설명]': '상추와 방울토마토를 길러 간식으로 먹어요', '[유치원 반 질문 1]': '형제자매는 같은 반이 되나요?', '[유치원 반 답 1]': '나이에 맞춰 반을 정하고, 바깥 놀이 시간에는 함께 놉니다.', '[유치원 반 질문 2]': '학기 중에 반을 옮길 수 있나요?', '[유치원 반 답 2]': '아이의 적응을 살펴 담임 선생님과 의논해 정합니다.', '[유치원 월요일 식단]': '현미밥, 미역국, 두부조림, 김치', '[유치원 수요일 식단]': '잡곡밥, 된장국, 닭고기채소볶음, 과일', '[유치원 금요일 식단]': '비빔밥, 맑은국, 계란찜, 요구르트',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[원 소개: 여는 글 두 문장]': '햇살숲은 숲과 마당에서 놀며 자라는 유치원입니다. 원장 인사와 교육 철학, 시설을 둘러보세요.', '[우리 반: 여는 글 두 문장]': '나이에 맞춘 세 반이 있습니다. 반마다 하루 모습과 담임, 놀이 방식을 소개합니다.', '[하루와 건강: 여는 글 두 문장]': '아이들의 하루 일과와 급식·건강 관리를 안내합니다. 놀이와 쉼이 나란히 가도록 하루를 짭니다.', '[하위 쪽 문의 안내 한 줄]': '원 둘러보기와 상담은 평일 오후에 언제든 가능합니다.',
       ...contact('햇살숲 유치원', '000-000-0000', 'hello-kids@example.org', '가상시 햇살동 놀이터길 8', '놀이로 배우고 햇살 속에 자라요'),
       // 126차(가상 예시): 원 소개
       '[유치원 원장 인사]': '햇살숲 유치원에 오신 것을 반겨요. 아이들이 마음껏 놀고, 궁금한 것을 묻고, 서로 돌보는 법을 배우는 곳이 되려 합니다. 가정과 한 팀이 되어 아이 한 명 한 명의 속도를 지켜 가겠습니다.',
@@ -429,6 +472,119 @@ export const TEMPLATE_SAMPLES: Record<string, TemplateSample> = {
       '[연락 방법]': 'seed@example.org로 메일을 보내 주시면 모임 날 함께 둘러보실 수 있게 안내합니다.',
     },
   },
+  // 138차(가상 예시): 새 구조 템플릿
+  portal: {
+    school: '푸른들초등학교',
+    images: [{ at: ['home', 'blocks', 0, 'items', 0, 'asset'], name: 'notice-hero' }, { at: ['school-life', 'blocks', 2, 'asset'], name: 'story-season-5' }, { at: ['about', 'blocks', 0, 'asset'], name: 'admissions-mentor' }],
+    text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[포털 일정 질문 1]': '재량 휴업일에도 돌봄교실을 하나요?', '[포털 일정 답 1]': '네, 신청한 학생은 평소처럼 돌봄교실에 옵니다.', '[포털 일정 질문 2]': '일정이 바뀌면 어떻게 알 수 있나요?', '[포털 일정 답 2]': '알림과 문자로 바로 알려 드립니다.', '[포털 상담 신청]': '상담 신청 쪽에 원하는 날짜와 방법을 남깁니다', '[포털 상담 연락]': '담당 선생님이 이틀 안에 연락드립니다', '[포털 상담 진행]': '방문이나 전화로 30분 정도 이야기합니다', '[포털 버스 안내]': '들꽃공원 정류장 하차, 걸어서 5분', '[포털 도보 안내]': '정문 앞 건널목은 등교 시간에 지킴이 선생님이 계십니다', '[포털 주차 안내]': '방문 차량은 운동장 옆 주차장을 이용해 주세요',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[학부모: 여는 글 두 문장]': '가정통신문, 상담 신청, 자주 찾는 서류를 한곳에 모았습니다. 필요한 것을 바로 찾을 수 있게 정리해 둡니다.', '[학교 안내: 여는 글 두 문장]': '교장 선생님 인사와 오시는 길을 안내합니다. 처음 오시는 분도 쉽게 찾아오실 수 있습니다.', '[하위 쪽 문의 안내 한 줄]': '상담 신청을 남기시면 담당 선생님이 이틀 안에 연락드립니다.',
+      ...contact('푸른들초등학교', '000-000-0000', 'office@example.org', '가상시 푸른들구 들꽃로 30', '찾는 것을 바로 찾는 우리 학교 누리집'),
+      '[포털 첫 화면 인사]': '무엇을 찾으세요?',
+      '[포털 바로가기 1]': '이번 주 꼭 보실 알림 세 가지', '[포털 바로가기 2]': '한 학기 행사와 방학', '[포털 바로가기 3]': '이번 주 식단과 알레르기 표시',
+      '[포털 바로가기 4]': '내려받을 통신문', '[포털 바로가기 5]': '신청 기간과 시간표', '[포털 바로가기 6]': '담임·상담 선생님 만나기',
+      '[포털 바로가기 7]': '증명서·결석 신고서', '[포털 바로가기 8]': '교장 선생님 인사', '[포털 바로가기 9]': '걸어서·버스로 오는 길',
+      '[포털 행사 1 날짜]': '3.14', '[포털 행사 1]': '학부모 총회', '[포털 행사 1 안내]': '오후 6시, 강당',
+      '[포털 행사 2 날짜]': '3.21', '[포털 행사 2]': '방과후 수업 시작', '[포털 행사 2 안내]': '신청한 반 교실로 갑니다',
+      '[포털 행사 3 날짜]': '3.28', '[포털 행사 3]': '학부모 상담 주간', '[포털 행사 3 안내]': '상담 신청은 학부모 메뉴에서',
+      '[포털 문의 안내]': '상담 신청을 남겨 주시면 담당 선생님이 이틀 안에 연락드립니다.',
+      '[포털 학교생활 소개]': '일정·급식·방과후를 한곳에 모았습니다. 왼쪽 메뉴에서 필요한 쪽으로 바로 가세요.',
+      '[포털 일정 1 날짜]': '3월 2일', '[포털 일정 1]': '입학식·시업식', '[포털 일정 2 날짜]': '4월 18일', '[포털 일정 2]': '봄 현장 체험',
+      '[포털 일정 3 날짜]': '5월 15일', '[포털 일정 3]': '운동회', '[포털 일정 4 날짜]': '7월 24일', '[포털 일정 4]': '여름 방학식',
+      '[포털 급식 안내]': '식단은 주마다 알림에 올립니다. 알레르기가 있는 학생은 담임 선생님께 알려 주시면 대체 식단을 준비합니다.',
+      '[포털 방과후 1]': '돌봄교실', '[포털 방과후 1 안내]': '1~2학년, 오후 5시까지',
+      '[포털 방과후 2]': '방과후 수업', '[포털 방과후 2 안내]': '코딩·미술·탁구 등 여덟 반',
+      '[포털 방과후 3]': '늘봄 쉼터', '[포털 방과후 3 안내]': '도서관에서 책 읽고 쉬는 시간',
+      '[포털 가정통신문 안내]': '새 통신문은 알림에도 함께 올립니다. 종이 통신문이 필요하면 행정실로 말씀해 주세요.',
+      '[포털 통신문 1]': '새 학기 준비물 안내', '[포털 통신문 1 요약]': '학년별 준비물과 이름 쓰기',
+      '[포털 통신문 2]': '현장 체험 동의서', '[포털 통신문 2 요약]': '4월 10일까지 회신',
+      '[포털 통신문 3]': '방과후 수업 신청', '[포털 통신문 3 요약]': '반별 시간표와 신청 방법',
+      '[포털 상담 안내]': '원하시는 날짜와 상담 방법(방문·전화)을 남겨 주세요.',
+      '[포털 서류 1]': '재학증명서', '[포털 서류 1 안내]': '행정실 방문 또는 정부 민원 누리집에서 발급',
+      '[포털 서류 2]': '결석 신고서', '[포털 서류 2 안내]': '결석 뒤 일주일 안에 담임 선생님께',
+      '[포털 서류 3]': '전학 서류', '[포털 서류 3 안내]': '전입 학교에서 안내받은 뒤 행정실로',
+      '[포털 교장 인사]': '아이들이 날마다 오고 싶은 학교, 학부모님이 궁금한 것을 바로 찾을 수 있는 학교가 되겠습니다.',
+      '[포털 오시는 길]': '가상시 푸른들구 들꽃로 30. 들꽃공원 정류장에서 내려 걸어서 5분입니다.',
+    },
+  },
+  'kinder-one': {
+    school: '꽃잎마을 어린이집',
+    images: [{ at: ['home', 'blocks', 0, 'asset'], name: 'kinder-hero' },
+      ...[1, 2, 3].map((n) => ({ at: ['home', 'blocks', 1, 'items', n - 1, 'asset'], name: `kinder-class-${n}` })),
+      { at: ['home', 'blocks', 3, 'asset'], name: 'story-season-5' }],
+    text: {
+      ...contact('꽃잎마을 어린이집', '000-000-0000', 'petal@example.org', '가상시 꽃잎동 골목길 8', '세 반이 함께 자라는 마을 어린이집'),
+      '[유치원 이름]': '꽃잎마을 어린이집',
+      '[한 쪽 유치원 인사]': '마당에서 뛰놀며 자라요',
+      '[한 쪽 유치원 소개]': '마흔 명 남짓한 아이들이 세 반에서 지냅니다. 날마다 마당과 골목 놀이터에서 바깥 놀이를 합니다.',
+      '[한 쪽 반 1]': '씨앗반 · 만 2세', '[한 쪽 반 1 소개]': '선생님 둘과 아이 열 명, 천천히 적응해요',
+      '[한 쪽 반 2]': '새싹반 · 만 3세', '[한 쪽 반 2 소개]': '놀이와 노래로 하루를 열어요',
+      '[한 쪽 반 3]': '꽃잎반 · 만 4~5세', '[한 쪽 반 3 소개]': '마을 나들이와 그림책 만들기',
+      '[한 쪽 시간 1]': '9:00', '[한 쪽 활동 1]': '등원과 자유 놀이', '[한 쪽 시간 2]': '10:30', '[한 쪽 활동 2]': '마당 바깥 놀이',
+      '[한 쪽 시간 3]': '12:00', '[한 쪽 활동 3]': '점심과 낮잠', '[한 쪽 시간 4]': '15:30', '[한 쪽 활동 4]': '간식과 하원',
+      '[한 쪽 급식 안내]': '조리 선생님이 날마다 직접 만듭니다. 알레르기와 투약은 등원 때 알림장에 적어 주세요.',
+      '[한 쪽 질문 1]': '적응 기간은 얼마나 걸리나요?', '[한 쪽 답 1]': '보통 두 주입니다. 첫 주는 보호자와 함께 짧게 머뭅니다.',
+      '[한 쪽 질문 2]': '차량 운행을 하나요?', '[한 쪽 답 2]': '걸어서 오는 가정이 많아 차량은 운행하지 않습니다.',
+      '[한 쪽 상담 연락]': '평일 오후 4시 이후 petal@example.org로 연락 주시면 방문 날짜를 함께 정합니다.',
+    },
+  },
+  'mission-one': {
+    school: '빛나무 배움터',
+    images: [{ at: ['home', 'blocks', 0, 'asset'], name: 'mission-hero' }, { at: ['home', 'blocks', 1, 'asset'], name: 'mission-village' }],
+    text: {
+      ...contact('빛나무 배움터', '000-000-0000', 'give@example.org', '가상국 산마을 1', '산마을 아이들의 첫 배움터'),
+      '[한 쪽 사명 한 문장]': '산마을 아이 한 명 한 명이 배움을 이어 가도록',
+      '[한 쪽 사명 소개]': '빛나무 배움터는 학교가 먼 산마을에서 아이들이 읽고 쓰고 셈하도록 돕는 작은 배움터입니다.',
+      '[한 쪽 섬기는 곳]': '구름 아래 일곱 마을',
+      '[한 쪽 섬기는 이야기]': '가장 가까운 학교까지 걸어서 두 시간이 걸리는 마을들입니다. 배움터는 마을 선생님 넷과 함께 아침 수업과 저녁 공부방을 엽니다.',
+      '[한 쪽 사명 숫자 띠 제목]': '올해의 배움터', '[한 쪽 사명 숫자 1]': '64명', '[한 쪽 사명 숫자 1 설명]': '함께 배우는 아이들',
+      '[한 쪽 사명 숫자 2]': '4명', '[한 쪽 사명 숫자 2 설명]': '마을 선생님', '[한 쪽 사명 숫자 3]': '7곳', '[한 쪽 사명 숫자 3 설명]': '찾아가는 마을',
+      '[한 쪽 후원 방법]': '매달 정한 금액을 자동 이체로 보내 주세요(계좌는 문의 때 안내).',
+      '[한 쪽 봉사]': '방학 동안 함께 가르칠 분을 찾습니다.',
+      '[한 쪽 기도]': '달마다 기도 제목 편지를 메일로 보내 드립니다.',
+      '[한 쪽 쓰임 1]': '선생님 사례 50%', '[한 쪽 쓰임 1 설명]': '마을 선생님 네 분의 생활비',
+      '[한 쪽 쓰임 2]': '교재와 급식 35%', '[한 쪽 쓰임 2 설명]': '책·공책과 저녁 공부방 간식',
+      '[한 쪽 쓰임 3]': '운영 15%', '[한 쪽 쓰임 3 설명]': '교실 임대와 전기',
+      '[한 쪽 후원 문의]': 'give@example.org로 연락 주시면 후원 방법과 한 해 재정 보고서를 보내 드립니다.',
+    },
+  },
+  guide: {
+    school: '너른숲 중고등학교',
+    images: [{ at: ['home', 'blocks', 0, 'asset'], name: 'story-learning' },
+      ...['admissions-class', 'admissions-books', 'project-work-1', 'project-work-6'].map((name, i) => ({ at: ['curriculum', 'blocks', 2, 'items', i, 'asset'], name }))],
+    text: {
+      // 142차: 핵심 하위 쪽 보강(site-template-extras.ts)
+      '[배움 단계 장면 제목]': '줄기 단계로 오르는 날', '[배움 단계 장면 글]': '뿌리 단계를 마친 학생들은 지난 두 해의 작품을 모아 발표하고, 줄기 단계에서 고를 수업을 직접 정합니다.', '[배움 돌아보기 1]': '작품 모으기', '[배움 돌아보기 1 설명]': '한 학기의 글·작품·기록을 한 묶음으로 정리합니다', '[배움 돌아보기 2]': '세 사람 대화', '[배움 돌아보기 2 설명]': '학생·교사·보호자가 함께 배움을 돌아봅니다', '[배움 돌아보기 3]': '다음 목표', '[배움 돌아보기 3 설명]': '다음 학기에 해 볼 것을 스스로 정합니다', '[배움 학생 1]': '줄기 단계 학생', '[배움 학생 이야기 1]': '질문을 먼저 세우니까 공부가 내 일이 되었어요.', '[배움 학생 2]': '열매 단계 학생', '[배움 학생 이야기 2]': '졸업 탐구를 하며 마을 어른들과 친구가 되었어요.',
+      // 140차: 나눈 쪽의 공통 구성(여는 글·문의 안내)
+      '[학교생활: 여는 글 두 문장]': '하루 일과와 동아리, 모임을 소개합니다. 배움과 쉼, 함께하는 시간이 고루 들어 있습니다.', '[학교 소개: 여는 글 두 문장]': '너른숲이 믿는 배움과 학교에 오는 길을 안내합니다. 직접 와서 수업을 보셔도 좋습니다.', '[하위 쪽 문의 안내 한 줄]': '입학과 수업 문의는 learn@example.org로 보내 주세요.',
+      ...contact('너른숲 중고등학교', '000-000-0000', 'learn@example.org', '가상시 너른숲로 45', '질문으로 배우는 여섯 해'),
+      '[배움 안내 첫 문장]': '여섯 해 동안 스스로 묻고 답하는 사람으로',
+      '[배움 안내 소개]': '너른숲은 중학 3년과 고등 3년을 하나의 과정으로 잇습니다. 학년이 오를수록 스스로 고르는 수업이 늘어납니다.',
+      '[배움 안내 과정 제목]': '어디부터 보시겠어요?',
+      '[배움 바로가기 1]': '단계·수업 묶음·평가', '[배움 바로가기 2]': '하루 일과와 동아리', '[배움 바로가기 3]': '교육철학과 오시는 길',
+      '[배움 과정 개요 제목]': '세 단계, 여섯 해',
+      '[배움 과정 개요]': '기초를 다지는 두 해, 넓게 탐구하는 두 해, 깊이 파고드는 두 해로 나뉩니다. 단계마다 공통 수업과 고르는 수업의 비율이 달라집니다.',
+      '[배움 단계 1]': '뿌리 단계 · 1~2년', '[배움 단계 1 설명]': '읽기·쓰기·수학·과학 기초와 공동체 생활',
+      '[배움 단계 2]': '줄기 단계 · 3~4년', '[배움 단계 2 설명]': '주제 프로젝트와 고르는 수업 절반',
+      '[배움 단계 3]': '열매 단계 · 5~6년', '[배움 단계 3 설명]': '졸업 탐구와 진로 실습',
+      '[배움 수업 1]': '말과 글', '[배움 수업 1 설명]': '읽고 토론하고 긴 글을 씁니다',
+      '[배움 수업 2]': '수와 자연', '[배움 수업 2 설명]': '수학·과학을 실험과 함께',
+      '[배움 수업 3]': '사람과 사회', '[배움 수업 3 설명]': '역사·지리·경제를 마을에서',
+      '[배움 수업 4]': '만들기와 표현', '[배움 수업 4 설명]': '목공·디자인·음악',
+      '[배움 평가 안내]': '점수 대신 수업마다 서술 기록과 작품 묶음을 남기고, 학기 말에 학생·교사·보호자가 함께 돌아봅니다.',
+      '[배움 시간 1]': '8:50', '[배움 활동 1]': '아침 모임', '[배움 시간 2]': '9:10', '[배움 활동 2]': '공통 수업',
+      '[배움 시간 3]': '13:30', '[배움 활동 3]': '고르는 수업·프로젝트', '[배움 시간 4]': '16:00', '[배움 활동 4]': '동아리와 청소',
+      '[배움 동아리 1]': '숲 기록단', '[배움 동아리 1 설명]': '학교 둘레 생물을 기록합니다',
+      '[배움 동아리 2]': '밴드', '[배움 동아리 2 설명]': '학기 말 공연을 준비합니다',
+      '[배움 동아리 3]': '마을 신문', '[배움 동아리 3 설명]': '한 달에 한 번 신문을 냅니다',
+      '[배움 철학 1]': '질문이 먼저', '[배움 철학 1 설명]': '답보다 좋은 질문을 찾는 연습',
+      '[배움 철학 2]': '함께 배운다', '[배움 철학 2 설명]': '나이가 다른 친구와 모둠을 이룹니다',
+      '[배움 철학 3]': '삶과 잇는다', '[배움 철학 3 설명]': '배운 것을 마을에 돌려줍니다',
+      '[배움 오시는 길]': '가상시 너른숲로 45. 숲길 정류장에서 내려 언덕길로 10분입니다. 입학 문의는 learn@example.org로 보내 주세요.',
+    },
+  },
 };
 
 const TOKEN = /\[[^\]]+\]/g;
@@ -437,7 +593,7 @@ const TOKEN = /\[[^\]]+\]/g;
  * 예시 그림 파일. 선생님 쪽 AI로 만든 사진풍 그림(.jpg)이 오기 전에는 같은 이름의 자리 그림(.svg)을 쓴다.
  * 사진풍 그림을 넣으면 그 이름을 이 목록에 더한다(docs/design/template-image-prompts.md).
  */
-export const SAMPLE_PHOTOS = new Set<string>(["story-hero", "story-day", "story-learning", "story-season-1", "story-season-2", "story-season-3", "story-season-4", "story-season-5", "project-hero", "project-river", "project-market", "project-work-1", "project-work-2", "project-work-3", "project-work-4", "project-work-5", "project-work-6", "kinder-hero", "kinder-class-1", "kinder-class-2", "kinder-class-3", "kinder-play"]);
+export const SAMPLE_PHOTOS = new Set<string>(["notice-hero", "story-hero", "story-day", "story-learning", "story-season-1", "story-season-2", "story-season-3", "story-season-4", "story-season-5", "project-hero", "project-river", "project-market", "project-work-1", "project-work-2", "project-work-3", "project-work-4", "project-work-5", "project-work-6", "admissions-hero", "admissions-class", "admissions-books", "admissions-mentor", "kinder-hero", "kinder-class-1", "kinder-class-2", "kinder-class-3", "kinder-play", "mission-hero", "mission-village", "international-hero", "international-early", "international-primary", "international-secondary", "single-study", "single-outing"]);
 const SAMPLE_PHOTO_ALT: Record<string, string> = {
   "story-hero": "아침 햇살이 비치는 숲길과 작은 학교 건물",
   "story-day": "숲길을 함께 걷는 아이들의 뒷모습",
@@ -460,7 +616,20 @@ const SAMPLE_PHOTO_ALT: Record<string, string> = {
   "kinder-class-1": "쿠션과 그림책, 나무 블록이 놓인 새싹반 교실",
   "kinder-class-2": "작은 나무 부엌과 장난감이 놓인 역할 놀이 공간",
   "kinder-class-3": "크레용으로 그림을 그리는 아이들의 손",
-  "kinder-play": "텃밭에 작은 모종을 심는 아이들의 손"
+  "kinder-play": "텃밭에 작은 모종을 심는 아이들의 손",
+  "notice-hero": "나무 그늘 아래 벤치와 붉은 벽돌 학교 건물 정문",
+  "admissions-hero": "밝은 교실에서 손을 드는 학생들의 뒷모습",
+  "admissions-class": "둥근 책상에 책이 펼쳐진 소규모 수업 교실",
+  "admissions-books": "햇살 드는 책상 위에 쌓인 책과 지구본",
+  "admissions-mentor": "창가 책상에서 학생과 함께 공책을 보는 선생님의 뒷모습",
+  "mission-hero": "해 질 녘 산자락에 불을 밝힌 작은 학교",
+  "mission-village": "계단식 논 사이 산길을 걷는 아이들의 뒷모습",
+  "international-hero": "야자수와 잔디 마당이 있는 유리창 학교 건물",
+  "international-early": "나무 블록과 그림책이 놓인 유아 교실",
+  "international-primary": "세계 지도 앞에서 공부하는 초등 학생들의 뒷모습",
+  "international-secondary": "현미경과 실험 도구가 놓인 과학 실험실",
+  "single-study": "스탠드 불빛 아래 책상에서 함께 공부하는 손",
+  "single-outing": "바구니를 들고 텃밭 길을 걷는 아이들의 뒷모습"
 };
 /** 그림 이름 → 블록 검사를 통과하는 고정 UUID(예시 전용, 학교 그림과 겹치지 않는 대역) */
 const sampleId = (name: string) => {
@@ -479,26 +648,44 @@ function sampleFile(name: string) {
   return id;
 }
 
+/** 146차: 손으로 쓴 예시가 있으면 그 가상 학교 이름, 없으면 null(자동 예시) */
+export function sampleSchool(key: string): string | null {
+  return TEMPLATE_SAMPLES[key]?.school ?? null;
+}
+
 /** 템플릿 쪽 전체를 쪽 순서대로 훑어 안내 자리를 예시 값으로 바꾼 사본을 돌려준다(원본 템플릿은 그대로) */
 export function samplePages(t: SiteTemplate): Record<string, Content> {
   const sample = TEMPLATE_SAMPLES[t.key];
   const used = new Map<string, number>();
-  const pick = (token: string): string => {
+  // 146차: 손으로 쓴 예시가 없는 안내 자리는 규칙으로 채운다(새 템플릿·학교 제작 템플릿도 완성 모습)
+  const auto = autoFiller();
+  const pick = (token: string, ctx: AutoCtx): string => {
     const v = sample?.text[token];
-    if (v === undefined) return token;
+    if (v === undefined) return auto(token, ctx);
     if (typeof v === 'string') return v;
     const i = used.get(token) ?? 0;
     used.set(token, i + 1);
     return v[Math.min(i, v.length - 1)];
   };
-  const fill = (v: unknown, key?: string): unknown => {
-    if (typeof v === 'string') return key === 'href' ? v : v.replace(TOKEN, pick);
-    if (Array.isArray(v)) return v.map((x) => fill(x));
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, k)]));
+  const LANGS = new Set(['ko', 'en', 'th']);
+  const fill = (v: unknown, key?: string, ctx: Omit<AutoCtx, 'lang'> = {}): unknown => {
+    if (typeof v === 'string') {
+      if (key === 'href') return v;
+      const lang = (LANGS.has(key ?? '') ? key : t.langs[0] ?? 'ko') as AutoLang;
+      return v.replace(TOKEN, (m) => pick(m, { ...ctx, lang }));
+    }
+    if (Array.isArray(v)) return v.map((x) => fill(x, undefined, ctx));
+    if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>;
+      const here = typeof o.variant === 'string' ? { ...ctx, variant: o.variant } : ctx;
+      return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, fill(x, k, LANGS.has(k) ? here : { ...here, field: k })]));
+    }
     return v;
   };
+  // 135차: 예시 글·사진은 나누기 전 원본(source)에 원래 순서대로 채운 뒤, 템플릿과 같은 방식으로 하위 쪽을 나눈다
+  const src = t.source ?? t.pages;
   const out: Record<string, Content> = {};
-  for (const p of t.pages) out[p.key] = fill(p.content) as Content;
+  for (const p of src) out[p.key] = fill(p.content) as Content;
   for (const img of sample?.images ?? []) {
     const [pageKey, ...path] = img.at;
     let node: unknown = out[String(pageKey)];
@@ -509,7 +696,9 @@ export function samplePages(t: SiteTemplate): Record<string, Content> {
       if (path[path.length - 1] === 'asset' && SAMPLE_PHOTO_ALT[img.name]) target.alt = { ko: `${SAMPLE_PHOTO_ALT[img.name]} (AI 예시 사진)` };
     }
   }
-  return out;
+  if (!t.source) return out;
+  // 140차: 나누면서 붙는 공통 구성(소개 글·문의 안내)의 안내 자리도 예시로 채운다
+  return Object.fromEntries(splitSubmenuPages(src.map((p) => ({ ...p, content: out[p.key] }))).pages.map((p) => [p.key, fill(p.content) as Content]));
 }
 
 /** 안내 자리 `[ … ]` 목록(시험·진행표용) */

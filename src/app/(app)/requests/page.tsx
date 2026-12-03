@@ -1,4 +1,5 @@
 import { loadForPage } from '@/lib/page';
+import { todayIn } from '@/lib/time';
 import { listRecordRequests, retentionRule } from '@/lib/portal';
 import { getI18n, userLang } from '@/lib/i18n/server';
 import type { MsgKey } from '@/lib/i18n/catalog';
@@ -16,7 +17,7 @@ export default async function RequestsPage() {
     people: (await listPeople(db, school.id)).map((p) => ({ id: p.id, name: p.name })),
   }), { module: 'records', admin: true });
   const open = requests.filter((r) => !['granted', 'amended', 'not_applicable', 'closed'].includes(r.status));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIn(school.timeZone);
   const { t } = await getI18n(uiLang, school.locale);
   const status = (s: string) => t(`req.status.${s}` as MsgKey);
   return (

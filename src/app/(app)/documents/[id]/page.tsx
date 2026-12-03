@@ -25,7 +25,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       <PageHeader title={s.template.title}
         crumbs={[{ label: t('intake.crumb') }, { href: '/documents', label: t('nav.documents.title') }, { label: t('docs.issuedN', { id: doc.id.slice(0, 8) }) }]}
         status={doc.superseded_by ? <StatusBadge>{t('docs.prevVersionRevised')}</StatusBadge> : <StatusBadge tone="success" dot>{t('docs.issued')}</StatusBadge>}
-        meta={<><span><time dateTime={new Date(doc.published_at).toISOString()}>{t('docs.issuedAt', { when: new Date(doc.published_at).toLocaleString(locale, { timeZone: 'Asia/Seoul' }) })}</time></span><span>{t('docs.revisionNo', { n: doc.revision_number })}</span><span>{t('docs.ruleTpl', { rule: s.rule.version, tpl: s.template.version })}</span></>} />
+        meta={<><span><time dateTime={new Date(doc.published_at).toISOString()}>{t('docs.issuedAt', { when: new Date(doc.published_at).toLocaleString(locale, { timeZone: school.timeZone }) })}</time></span><span>{t('docs.revisionNo', { n: doc.revision_number })}</span><span>{t('docs.ruleTpl', { rule: s.rule.version, tpl: s.template.version })}</span></>} />
       <div className="docs-grid">
         <div className="stack">
           <section className="card">

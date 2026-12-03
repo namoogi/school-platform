@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MessagesSquare, Maximize2, Minimize2, X, ArrowLeft } from 'lucide-react';
 import { StatusBadge } from './ui';
+import { DecisionFacts, DoorBadge } from './DecisionCard';
 import { useI18n } from './I18nProvider';
 import type { MsgKey } from '@/lib/i18n/catalog';
 import type { Translate } from '@/lib/i18n/base';
@@ -18,10 +19,13 @@ import {
  */
 type Scope = 'platform' | 'school';
 type Tab = 'need' | 'flow' | 'closed' | 'all';
-const TABS: { key: Tab; match: (s: Status) => boolean }[] = [
-  { key: 'need', match: (s) => BADGE.includes(s) },
-  { key: 'flow', match: (s) => !BADGE.includes(s) && !CLOSED.includes(s) },
-  { key: 'closed', match: (s) => CLOSED.includes(s) },
+// 기한 진행 결정 카드(ADR 0048)는 상태가 '추천안 진행 중'이어도 기한 전에 반대할 수 있게 '답 필요'에 둔다
+type Th = { status: Status; door?: string | null };
+const needs = (x: Th) => BADGE.includes(x.status) || (x.status === 'proceeding' && x.door === 'default');
+const TABS: { key: Tab; match: (x: Th) => boolean }[] = [
+  { key: 'need', match: needs },
+  { key: 'flow', match: (x) => !needs(x) && !CLOSED.includes(x.status) },
+  { key: 'closed', match: (x) => CLOSED.includes(x.status) },
   { key: 'all', match: () => true },
 ];
 // 글 종류 표시(보통 글 message 는 표시 없음)
@@ -30,7 +34,7 @@ const KIND = new Set(['answer', 'directive', 'report', 'note', 'status']);
 const statusLabel = (t: Translate, s: string) => (s in STATUS ? t(`control.status.${s}` as MsgKey) : s);
 const topicLabel = (t: Translate, k: string) => t(`control.topic.${k}` as MsgKey);
 // 날짜는 화면 언어 형식으로. 시간대는 아직 서울 고정(학교 시간대 설정이 생기면 그것을 쓴다)
-const when = (s: string, lang: string) => new Date(s).toLocaleString(lang, { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const when = (s: string, lang: string, tz: string) => new Date(s).toLocaleString(lang, { timeZone: tz, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const POS_KEY = 'chatdock:rect';
 
 // failed: 서버가 오류 문구를 주지 않을 때 보일 글(화면 언어로 넘긴다)
@@ -109,7 +113,7 @@ export function ChatDock({ scope }: { scope: Scope }) {
   }
 
   const threads = data?.threads ?? [];
-  const shown = threads.filter((th) => TABS.find((x) => x.key === tab)!.match(th.status));
+  const shown = threads.filter((th) => TABS.find((x) => x.key === tab)!.match(th));
 
   return (
     <>
@@ -132,7 +136,7 @@ export function ChatDock({ scope }: { scope: Scope }) {
               <div className="chatdock-tabs" role="tablist">
                 {TABS.map((tb) => (
                   <button key={tb.key} role="tab" aria-selected={tab === tb.key} className={tab === tb.key ? 'active' : ''} onClick={() => setTab(tb.key)}>
-                    {t(`chat.tab.${tb.key}`)}<span className="count">{threads.filter((x) => tb.match(x.status)).length}</span>
+                    {t(`chat.tab.${tb.key}`)}<span className="count">{threads.filter((x) => tb.match(x)).length}</span>
                   </button>
                 ))}
               </div>
@@ -249,7 +253,7 @@ function NewChat({ scope, q, data, onBack, onDone }: { scope: Scope; q: string; 
 }
 
 function Thread({ id, q, scope, onBack, onChange }: { id: string; q: string; scope: Scope; onBack: () => void; onChange: () => Promise<void> }) {
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const [r, setR] = useState<Request | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -281,23 +285,25 @@ function Thread({ id, q, scope, onBack, onChange }: { id: string; q: string; sco
         <button type="button" className="btn-ghost chatdock-back" onClick={onBack}><ArrowLeft size={14} /> {t('common.backToList')}</button>
         <h3><span className="num muted">D-{r.no}</span> {r.title}</h3>
         <div className="item-meta">
-          <StatusBadge tone={st.tone} dot>{statusLabel(t, r.status)}</StatusBadge>
+          {r.door && <DoorBadge door={r.door} />}
+          {!(r.door && r.status === (r.door === 'one_way' ? 'parked' : 'proceeding')) && <StatusBadge tone={st.tone} dot>{statusLabel(t, r.status)}</StatusBadge>}
           <span className="tag">{topicLabel(t, r.topic)}</span>
           {r.school_name && <span className="tag">{r.school_name}</span>}
-          {r.reversible === false && <span className="tag">{t('chat.hardToUndo')}</span>}
+          {!r.door && r.reversible === false && <span className="tag">{t('chat.hardToUndo')}</span>}
           {r.related && <span className="tag">{r.related}</span>}
         </div>
+        <DecisionFacts r={r} />
       </header>
       <ol className="chatdock-feed" ref={feed} aria-live="polite">
         {r.detail && <li className="chatdock-msg" data-author={r.author}><div className="chatdock-msg-head"><b>{t(r.kind === 'decision' ? 'chat.decisionRequest' : 'chat.detail')}</b></div><p>{r.detail}</p></li>}
         {r.messages.map((m) => m.kind === 'status' ? (
-          <li key={m.id} className="chatdock-event muted small-text">{t('chat.statusChange', { when: when(m.created_at, locale), who: m.author === 'user' ? who(m) : t('chat.session'), status: statusLabel(t, m.choice ?? '') })}</li>
+          <li key={m.id} className="chatdock-event muted small-text">{t('chat.statusChange', { when: when(m.created_at, locale, timeZone), who: m.author === 'user' ? who(m) : t('chat.session'), status: statusLabel(t, m.choice ?? '') })}</li>
         ) : (
           <li key={m.id} className="chatdock-msg" data-author={m.author} data-mine={m.mine || undefined}>
             <div className="chatdock-msg-head">
               <b>{who(m)}</b>
               {KIND.has(m.kind) && <span className="tag">{t(`chat.kind.${m.kind}` as MsgKey)}</span>}
-              <span className="muted num">{when(m.created_at, locale)}</span>
+              <span className="muted num">{when(m.created_at, locale, timeZone)}</span>
               {m.author === 'user' && m.deliver && <span className="muted small-text">{t(m.delivered_at ? 'chat.delivered' : r.status === 'pending' ? 'chat.afterApproval' : 'chat.waitingDelivery')}</span>}
             </div>
             {m.choice && <p><b>{t('chat.choice', { label: label(m.choice) })}</b></p>}

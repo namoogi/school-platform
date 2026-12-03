@@ -1,7 +1,8 @@
 import { loadForPage } from '@/lib/page';
 import { accessLog, licenseInfo, members, statements } from '@/lib/admin';
 import { listLinks } from '@/lib/devlinks';
-import { LicenseForm, MembersPanel, PortalAccountsPanel } from './SettingsClient';
+import { LicenseForm, MembersPanel, PortalAccountsPanel, TimeZoneForm } from './SettingsClient';
+import { TIME_ZONES } from '@/lib/time';
 import { listPortalAccounts } from '@/lib/portal';
 import { listPeople } from '@/lib/people';
 import { PageHeader, StatusBadge } from '@/components/ui';
@@ -10,9 +11,10 @@ import { estimate, fmtBytes, schoolUsage, usd } from '@/lib/usage';
 import { baselineOffers, schoolBaseline } from '@/lib/baseline';
 import { ActionForm } from '@/components/ActionForm';
 import { getI18n, userLang } from '@/lib/i18n/server';
-import { CATALOG, type MsgKey } from '@/lib/i18n/catalog';
+import { type MsgKey } from '@/lib/i18n/catalog';
+import { actorText, localModule, logAction } from '@/lib/admin-labels';
 
-// 기록 종류 이름은 사전의 log.action.<종류>(없는 종류는 코드 그대로)
+// 기록 종류·기록한 사람·기능 목록 문구는 화면 언어로(src/lib/admin-labels.ts)
 
 export default async function SettingsPage() {
   const { school, license, team, log, bills, links, usage, portal, people, baseline, offers, uiLang } = await loadForPage(async ({ db, school }) => ({
@@ -29,9 +31,10 @@ export default async function SettingsPage() {
     offers: await baselineOffers(db, school.id),
   }), { admin: true });
   const { t, locale } = await getI18n(uiLang, school.locale);
-  const fmt = (d: string) => new Date(d).toLocaleString(locale, { timeZone: 'Asia/Seoul' });
+  const fmt = (d: string) => new Date(d).toLocaleString(locale, { timeZone: school.timeZone });
   const won = (n: number) => t('common.won', { n: n.toLocaleString(locale) });
-  const action = (a: string) => (`log.action.${a}` in CATALOG ? t(`log.action.${a}` as MsgKey) : a);
+  const action = (a: string) => logAction(a, t);
+  license.catalog = license.catalog.map((m) => localModule(m, t));
   return (
     <>
       <PageHeader title={t('nav.settings.title')} crumbs={[{ label: t('settings.crumb') }, { label: t('nav.settings.title') }]}
@@ -50,6 +53,9 @@ export default async function SettingsPage() {
         </section>
       ); })()}
       <div className="settings-grid">
+        <section className="card">
+          <TimeZoneForm current={school.timeZone} zones={TIME_ZONES} />
+        </section>
         <section className="card" data-testid="license">
           <LicenseForm info={JSON.parse(JSON.stringify(license))} />
         </section>
@@ -104,7 +110,7 @@ export default async function SettingsPage() {
           <p className="fine">{t('settings.logNote')}</p>
           <ul className="log" data-testid="access-log">
             {log.map((e) => (
-              <li key={e.id}><time>{fmt(e.created_at)}</time> <strong>{e.actor_label}</strong> · {action(e.action)}
+              <li key={e.id}><time>{fmt(e.created_at)}</time> <strong>{actorText(e.actor_label, t)}</strong> · {action(e.action)}
                 {typeof e.detail?.email === 'string' && <span className="muted"> · {e.detail.email}</span>}</li>
             ))}
             {log.length === 0 && <li className="muted">{t('settings.noLog')}</li>}

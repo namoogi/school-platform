@@ -8,7 +8,7 @@ import { useI18n } from '@/components/I18nProvider';
 import type { MsgKey } from '@/lib/i18n/catalog';
 import type { Vars } from '@/lib/i18n/format';
 import { Field } from '@/components/Field';
-import { AI_LABEL, buildConnectText, type AiKind } from '@/lib/agent-connect';
+import { AI_LABEL, buildConnectText, envSteps, type AiKind } from '@/lib/agent-connect';
 
 /**
  * 34차 외부 작업 토큰(ADR 0012) → 36차 'AI 작업 공간'(ADR 0013).
@@ -65,12 +65,12 @@ function alertsOf(tokens: TokenRow[], now: number) {
 
 /** /site 설정 위쪽 알림 */
 export function TokenAlerts({ tokens }: { tokens: TokenRow[] }) {
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const { soon, stale } = alertsOf(tokens, Date.now());
   if (!soon.length && !stale.length) return null;
   return (
     <div className="banner" data-tone="warning" role="status" data-testid="token-alerts">
-      {soon.length > 0 && <p><b>{t('site.token.alert.soon')}</b> {t('site.token.alert.soonBody', { list: soon.map((x) => `${x.label}(${day(x.expires_at, locale)})`).join(', ') })}</p>}
+      {soon.length > 0 && <p><b>{t('site.token.alert.soon')}</b> {t('site.token.alert.soonBody', { list: soon.map((x) => `${x.label}(${day(x.expires_at, locale, timeZone)})`).join(', ') })}</p>}
       {stale.length > 0 && <p><b>{t('site.token.alert.stale')}</b> {t('site.token.alert.staleBody', { list: stale.map((x) => x.label).join(', ') })}</p>}
     </div>
   );
@@ -107,7 +107,7 @@ async function send(url: string, body: unknown, fallback: string) {
   if (!res.ok) throw new Error(data.error ?? fallback);
   return data;
 }
-function day(s: string | null, locale: string) { return s ? new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
+function day(s: string | null, locale: string, tz?: string) { return s ? new Date(s).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }) : '—'; }
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 /** 클립보드 복사. 막혀 있으면(권한·http) 숨은 글상자로 한 번 더 시도한다 */
@@ -115,9 +115,11 @@ const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x
 type School = { name: string; slug: string | null };
 type Scope = { kinds: string[]; keys: string[] | null; perms: string[]; expiresAt: string | null };
 const aiOf = (k: string): AiKind => (k === 'codex' || k === 'claude-code' ? k : 'other');
-const connectText = (ai: AiKind, school: School, scope: Scope, token: string | null, who: { operator?: string; session?: string } = {}) => buildConnectText({
-  ai, schoolName: school.name, publicSlug: school.slug, baseUrl: window.location.origin, token, ...scope, ...who,
+const connectText = (ai: AiKind, school: School, scope: Scope, token: string | null, who: { operator?: string; session?: string } = {}, delivery: 'chat' | 'env' = 'chat') => buildConnectText({
+  ai, schoolName: school.name, publicSlug: school.slug, baseUrl: window.location.origin, token, ...scope, ...who, delivery,
 });
+/** 152차: 오래 가는 토큰(90일 넘게·무기한)은 대화 기록에 남지 않게 '환경에 따로'를 먼저 고른다 */
+const longLived = (expiresAt: string | null) => !expiresAt || new Date(expiresAt).getTime() - Date.now() > 91 * 86400000;
 
 /** 46차 'AI 연결'(ADR 0022): 발급 직후 — AI 종류를 고르면 지시문 + 토큰이 든 붙여넣기 글 하나 */
 function ConnectBox({ token, agent, scope, school }: { token: string; agent: string; scope: Scope; school: School }) {
@@ -126,7 +128,8 @@ function ConnectBox({ token, agent, scope, school }: { token: string; agent: str
   const [copied, setCopied] = useState<'all' | 'token' | 'fail' | null>(null);
   const [operator, setOperator] = useState('');
   const [session, setSession] = useState('');
-  const text = connectText(ai, school, scope, token, { operator, session });
+  const [delivery, setDelivery] = useState<'chat' | 'env'>(longLived(scope.expiresAt) ? 'env' : 'chat');
+  const text = connectText(ai, school, scope, token, { operator, session }, delivery);
   const copy = async (what: 'all' | 'token') => setCopied((await copyText(what === 'all' ? text : token)) ? what : 'fail');
   return (
     <div className="banner" data-tone="warning" role="region" aria-label={t('site.token.connect.title')} data-testid="agent-connect">
@@ -140,6 +143,22 @@ function ConnectBox({ token, agent, scope, school }: { token: string; agent: str
           ))}
         </div>
       </fieldset>
+      <fieldset data-testid="agent-connect-delivery">
+        <legend>{t('site.token.connect.where')}</legend>
+        <div className="stack" style={{ gap: 4 }}>
+          <label className="radio"><input type="radio" name="agent-connect-delivery" checked={delivery === 'env'} onChange={() => { setDelivery('env'); setCopied(null); }} />
+            <span><b>{t('site.token.connect.where.env')}</b> <span className="fine">{t('site.token.connect.where.envHint')}</span></span></label>
+          <label className="radio"><input type="radio" name="agent-connect-delivery" checked={delivery === 'chat'} onChange={() => { setDelivery('chat'); setCopied(null); }} />
+            <span><b>{t('site.token.connect.where.chat')}</b> <span className="fine">{t('site.token.connect.where.chatHint')}</span></span></label>
+        </div>
+        {delivery === 'chat' && longLived(scope.expiresAt) && <p className="ui-error" role="note" data-testid="agent-connect-longlived">{t('site.token.connect.longLived')}</p>}
+        {delivery === 'env' && (
+          <ol className="fine" data-testid="agent-connect-env-steps">
+            {envSteps(ai, window.location.host).map((line, i) => <li key={i}>{line.trim()}</li>)}
+          </ol>
+        )}
+      </fieldset>
+      {ai === 'claude-code' && <p className="fine" role="note" data-testid="agent-connect-network">{t('site.token.connect.claudeNetwork', { host: window.location.host })}</p>}
       <div className="row-wrap">
         <Field label={t('site.token.connect.operator')} hint={t('site.token.connect.operatorHint')}>
           <input value={operator} maxLength={120} onChange={(e) => setOperator(e.target.value)} placeholder={t('site.token.connect.operatorPh')} data-testid="agent-connect-operator" />
@@ -162,9 +181,7 @@ function ConnectBox({ token, agent, scope, school }: { token: string; agent: str
           {copied === 'all' ? t('site.token.connect.copiedAll') : copied === 'token' ? t('site.token.connect.copiedToken') : copied === 'fail' ? t('site.token.connect.copyFail') : ''}
         </span>
       </div>
-      <p className="fine" data-testid="agent-connect-risk">
-        {t('site.token.connect.risk')}
-      </p>
+      {delivery === 'chat' && <p className="fine" data-testid="agent-connect-risk">{t('site.token.connect.risk')}</p>}
       <details>
         <summary>{t('site.token.connect.showToken')}</summary>
         <p><code data-testid="agent-token-value" style={{ wordBreak: 'break-all' }}>{token}</code></p>
@@ -188,18 +205,31 @@ function InstructionCopy({ t, school }: { t: TokenRow; school: School }) {
   );
 }
 
-export function AgentTokenPanel({ tokens, entries, stories, records = false, school }: { tokens: TokenRow[]; entries: Entry[]; stories: boolean; records?: boolean; school: School }) {
+export function AgentTokenPanel({ tokens, entries, stories, records = false, homepage = true, presets = false, school }: {
+  tokens: TokenRow[]; entries: Entry[]; stories: boolean; records?: boolean;
+  /** 153차: 홈페이지 기능이 없으면(학사만 쓰는 학교, /packages 에서 엶) 꾸러미 종류만 고른다 */
+  homepage?: boolean;
+  /** 157차: 학교 앱(/apps)의 통합 발급 — 범위 묶음(전체 · 홈페이지 · 학사)을 먼저 고른다 */
+  presets?: boolean; school: School;
+}) {
   const router = useRouter();
-  const { t: tr, locale } = useI18n();
+  const { t: tr, locale, timeZone } = useI18n();
   // 61차 F5: 학사 꾸러미(정의 만들기·새 판) — 학사 문서실 라이선스가 있을 때. 켜기는 관리자가 /packages 에서 한다
-  const kindChoices = [...(stories ? ['story', 'page', 'news'] : ['page', 'news']), ...(records ? ['package'] : [])];
+  const kindChoices = [...(!homepage ? [] : stories ? ['story', 'page', 'news'] : ['page', 'news']), ...(records ? ['package'] : [])];
   const [label, setLabel] = useState(() => tr('site.token.defaultLabel'));
   const [agent, setAgent] = useState('codex');
   const [days, setDays] = useState('7');
   const [extendDays, setExtendDays] = useState('365');
-  const [kinds, setKinds] = useState<string[]>([kindChoices[0]]);
+  // 155차(2026-11-29 사용자 지시 '홈페이지에서 발급한 토큰은 홈페이지 전체 수정·저장·삭제가 가능해야'): 기본 범위 = 홈페이지 전체
+  // (쪽·소식·동화 모든 주소 + 읽기·올리기·만들기·고치기·보관·공개). 자동 공개만 따로 고른다. 좁히려면 아래에서 빼면 된다.
+  // 157차: 범위 묶음. 전체 = 이 학교가 켠 홈페이지 종류 + 학사 꾸러미 전부
+  const presetChoices = presets ? [...(homepage && records ? ['all'] : []), ...(homepage ? ['site'] : []), ...(records ? ['package'] : [])] : [];
+  const kindsOf = (p: string) => (p === 'all' ? kindChoices : p === 'site' ? kindChoices.filter((k) => k !== 'package') : ['package']);
+  const [preset, setPreset] = useState<string | null>(presetChoices[0] ?? null);
+  const [kinds, setKinds] = useState<string[]>(() => (preset ? kindsOf(preset)
+    : homepage ? kindChoices.filter((k) => k !== 'package') : kindChoices.slice(0, 1)));
   const [keys, setKeys] = useState<string[]>([]);
-  const [perms, setPerms] = useState<string[]>(['read', 'upload', 'edit']);
+  const [perms, setPerms] = useState<string[]>(['read', 'upload', 'create', 'edit', 'archive', 'publish']);
   const [issued, setIssued] = useState<{ token: string; agent: string; scope: Scope } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -255,6 +285,18 @@ export function AgentTokenPanel({ tokens, entries, stories, records = false, sch
             {DAYS.map((d) => <option key={d} value={d}>{dayLabel(tr, d)}</option>)}
           </select>
         </Field>
+        {presetChoices.length > 1 && (
+          <fieldset data-testid="agent-token-preset">
+            <legend>{tr('site.token.preset.legend')}</legend>
+            <div className="row-wrap">
+              {presetChoices.map((p) => (
+                <label key={p} className="radio"><input type="radio" name="agent-token-preset" checked={preset === p}
+                  onChange={() => { setPreset(p); setKinds(kindsOf(p)); setKeys([]); }} />{tr(`site.token.preset.${p}` as MsgKey)}</label>
+              ))}
+            </div>
+            <p className="fine">{tr('site.token.preset.hint')}</p>
+          </fieldset>
+        )}
         <fieldset data-testid="agent-token-kinds">
           <legend>{tr('site.token.kinds')}</legend>
           <div className="row-wrap">
@@ -321,16 +363,16 @@ export function AgentTokenPanel({ tokens, entries, stories, records = false, sch
                   <td>{t.label}</td>
                   <td>{t.kinds.map((k) => kindLabel(tr, k)).join('·')} · {t.keys ? t.keys.map((k) => `/${k}`).join(' ') : tr('integ.all')}<br /><span className="fine">{t.perms.map((p) => permLabel(tr, p)).join('·')}</span></td>
                   <td><StatusBadge tone={st.tone}>{st.label}</StatusBadge></td>
-                  <td>{t.expires_at ? day(t.expires_at, locale) : tr('integ.noExpiry')}</td>
+                  <td>{t.expires_at ? day(t.expires_at, locale, timeZone) : tr('integ.noExpiry')}</td>
                   <td>{agentLabel(tr, t.agent_kind)}</td>
-                  <td>{day(t.last_used_at, locale)}</td>
+                  <td>{day(t.last_used_at, locale, timeZone)}</td>
                   <td data-testid="agent-token-sessions">
                     {t.sessions.length === 0 ? <span className="fine">{tr('site.token.noRecord')}</span> : (
                       <ul className="fine">{t.sessions.map((x, k) => <li key={k}>{x.session_label ?? tr('site.token.noSessionName')} · {x.operator ?? tr('site.token.noOperator')} <span className="muted">{tr('site.token.sessionUses', { n: x.n })}</span></li>)}</ul>)}
                     {t.sessions.length >= 2 && !t.revoked_at && (
                       <StatusBadge tone={t.perms.includes('autopublish') ? 'danger' : 'warning'}>{t.perms.includes('autopublish') ? tr('site.token.sharedAuto') : tr('site.token.shared')}</StatusBadge>)}
                   </td>
-                  <td>{tr('site.token.uses', { n: t.uses })}{t.recent.length > 0 && <ul className="fine">{t.recent.map((r, k) => <li key={k}>{did(tr, r)} · {day(r.created_at, locale)}{r.session_label || r.operator ? ` · ${[r.session_label, r.operator].filter(Boolean).join(' / ')}` : ''}</li>)}</ul>}</td>
+                  <td>{tr('site.token.uses', { n: t.uses })}{t.recent.length > 0 && <ul className="fine">{t.recent.map((r, k) => <li key={k}>{did(tr, r)} · {day(r.created_at, locale, timeZone)}{r.session_label || r.operator ? ` · ${[r.session_label, r.operator].filter(Boolean).join(' / ')}` : ''}</li>)}</ul>}</td>
                   <td>{!t.revoked_at && <span className="row-wrap">
                     <InstructionCopy t={t} school={school} />
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => extend(t.id)} aria-label={tr('site.token.extendAria', { name: t.label })}>{tr('site.token.extend')}</button>

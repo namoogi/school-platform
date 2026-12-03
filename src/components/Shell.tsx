@@ -21,7 +21,7 @@ export type ShellSchool = { id: string; name: string; status: string };
  * 25차(ADR 0006) 학사 업무형이 학교 기본, 26차(ADR 0007) 분석 대시보드형이 전체 관리 기본.
  * 형식은 data-ui, 명암은 data-mode로 바꾸며 같은 마크업을 CSS 토큰·배치로 다르게 그린다.
  */
-export function Shell({ i18n, account, current, schools, groups, roleLabel, inSchoolAsPlatform, inspector = false, alerts, ui, chat, children }: {
+export function Shell({ i18n, account, current, schools, groups, roleLabel, inSchoolAsPlatform, inspector = false, alerts, ui, chat, timeZone, children }: {
   /** ADR 0037: 화면 언어. 셸 글자는 여기서, 안쪽 브라우저 부품은 I18nProvider 로 같은 사전을 쓴다 */
   i18n: I18n;
   account: ShellAccount; current: ShellSchool | null; schools: ShellSchool[]; groups: NavGroup[];
@@ -32,10 +32,11 @@ export function Shell({ i18n, account, current, schools, groups, roleLabel, inSc
   ui: { scope: UiScope; choice: UiChoice };
   /** 41차(ADR 0017): 어디서나 여는 대화창. platform = 모든 대화, school = 그 학교 대화(학교 관리자) */
   chat?: 'platform' | 'school' | null; children: React.ReactNode;
+  /** 156차: 지금 학교의 시간대(학교 밖이면 비움 → 플랫폼 시간대) */ timeZone?: string;
 }) {
   const { t } = i18n;
   return (
-    <I18nProvider value={{ lang: i18n.lang, dir: i18n.dir, dict: i18n.dict, languages: i18n.languages.filter((l) => l.active).map((l) => ({ code: l.code, native_name: l.native_name })) }}>
+    <I18nProvider value={{ lang: i18n.lang, dir: i18n.dir, dict: i18n.dict, languages: i18n.languages.filter((l) => l.active).map((l) => ({ code: l.code, native_name: l.native_name })), timeZone }}>
     {/* ADR 0045: Radix Themes. 명암은 화면 선택을 따르고, 색·서체·높이는 globals.css 가 우리 토큰으로 덮는다(.app 안에서 다시 정의) */}
     <Theme appearance={ui.choice.mode === 'dark' ? 'dark' : 'light'} accentColor={ui.choice.ui === 'analytics' ? 'blue' : 'teal'}
       grayColor={ui.choice.ui === 'analytics' ? 'slate' : 'sand'} radius="medium" scaling="100%" panelBackground="solid" hasBackground={false}>
@@ -82,14 +83,24 @@ export function Shell({ i18n, account, current, schools, groups, roleLabel, inSc
 const item = (t: T, href: string, name: string, count?: number) =>
   ({ href, label: t(`nav.${name}` as MsgKey), title: t(`nav.${name}.title` as MsgKey), ...(count !== undefined ? { count } : {}) });
 
+/**
+ * 학교 메뉴. 켜진 기능(라이선스 modules)마다 묶음 하나: 홈 · 학사 · 홈페이지 · 학교(145차, 선생님 "개선안대로 진행하자").
+ * 홈페이지만 쓰는 학교에 '학사' 묶음·'오늘의 학사 업무'가 보이지 않게, 첫 메뉴 이름도 학사가 켜졌을 때만 '학사 업무'로 쓴다.
+ */
 export function schoolNav(t: T, school: { modules: string[]; isAdmin: boolean; isPlatformAdmin: boolean }, counts: { openQuestions?: number } = {}): NavGroup[] {
-  const work: NavGroup['items'] = [item(t, '/home', 'home')];
-  if (school.modules.includes('intake')) work.push(item(t, '/intake', 'intake'), item(t, '/review', 'review', counts.openQuestions));
-  if (school.modules.includes('records')) work.push(item(t, '/academics', 'academics'), item(t, '/people', 'people'), item(t, '/courses', 'courses'), item(t, '/grades', 'grades'), item(t, '/attendance', 'attendance'), item(t, '/documents', 'documents'), item(t, '/packages', 'packages'));
-  if (school.modules.includes('records') && school.isAdmin) work.push(item(t, '/records', 'records'), item(t, '/requests', 'requests'));
-  if (school.modules.includes('homepage')) work.push(item(t, '/site', 'site'));
-  const groups: NavGroup[] = [{ label: t('nav.group.work'), items: work }];
-  if (school.isAdmin) groups.push({ label: t('nav.group.school'), items: [item(t, '/settings', 'settings')] });
+  const records = school.modules.includes('records');
+  const home: NavGroup['items'] = [{ ...item(t, '/home', 'home'), title: t(records ? 'nav.home.title' : 'nav.home.titleGeneral') }];
+  // 자료 첨부·관리자 확인은 학사·홈페이지 어디에나 쓰는 자료 정리라 홈 묶음에 둔다
+  if (school.modules.includes('intake')) home.push(item(t, '/intake', 'intake'), item(t, '/review', 'review', counts.openQuestions));
+  const groups: NavGroup[] = [{ label: t('nav.group.home'), items: home }];
+  if (records) {
+    const academic = [item(t, '/academics', 'academics'), item(t, '/people', 'people'), item(t, '/courses', 'courses'), item(t, '/grades', 'grades'), item(t, '/attendance', 'attendance'), item(t, '/documents', 'documents'), item(t, '/packages', 'packages')];
+    if (school.isAdmin) academic.push(item(t, '/records', 'records'), item(t, '/requests', 'requests'));
+    groups.push({ label: t('nav.group.work'), items: academic });
+  }
+  if (school.modules.includes('homepage')) groups.push({ label: t('nav.group.site'), items: [item(t, '/site', 'site')] });
+  // 150차(ADR 0057): 학교가 만든 별관 앱 등록은 학교 묶음에(학사·홈페이지 어느 쪽과도 잇는다)
+  if (school.isAdmin) groups.push({ label: t('nav.group.school'), items: [item(t, '/settings', 'settings'), item(t, '/apps', 'apps')] });
   if (school.isPlatformAdmin) groups.push(platformGroup(t));
   return groups;
 }

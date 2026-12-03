@@ -12,6 +12,8 @@ import { safeBack } from '@/lib/next-path';
  * - 그 학교 구성원(교사 포함, 115차 사용자 지시)이면 들어간다. 교사는 시안 저장까지, 공개는 관리자(편집 화면·RLS가 정함).
  *   학교 id는 주소 이름에서 서버가 정하고(RLS: 구성원만 그 학교 설정이 보임), 작업 학교 쿠키도 그 학교로 맞춘다.
  * - 항목이 없거나 목록 화면이면 홈페이지 관리로.
+ * 2026-11-29: 전체 관리 학교 목록의 '홈페이지 편집' 바로가기는 slug 대신 ?school=<학교 id>로 온다.
+ *   그 학교에 들어가 첫 화면의 화면 편집으로 간다. 홈페이지 설정이 아직 없으면 홈페이지 설정 화면으로.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -23,10 +25,16 @@ export async function GET(req: Request) {
   const goto = url.searchParams.get('to') ?? 'edit';
   const userId = await currentUserId();
   if (!userId) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(url.pathname + url.search)}`, url), 303);
-  if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug)) return NextResponse.redirect(new URL('/site', url), 303);
+  const schoolParam = url.searchParams.get('school') ?? '';
+  const bySchool = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(schoolParam);
+  if (!bySchool && !/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug)) return NextResponse.redirect(new URL('/site', url), 303);
   const found = await asUser(userId, async (db) => {
-    const { rows: [s] } = await db.query<{ school_id: string; admin: boolean; member: boolean }>(
-      'select school_id, app.is_school_admin(school_id) as admin, app.is_member(school_id) as member from public.site_settings where public_slug = $1', [slug]);
+    const { rows: [s] } = bySchool
+      ? await db.query<{ school_id: string; admin: boolean; member: boolean; has_site: boolean }>(
+        `select sc.id as school_id, app.is_school_admin(sc.id) as admin, app.is_member(sc.id) as member, st.school_id is not null as has_site
+           from public.schools sc left join public.site_settings st on st.school_id = sc.id where sc.id = $1`, [schoolParam])
+      : await db.query<{ school_id: string; admin: boolean; member: boolean; has_site: boolean }>(
+        'select school_id, app.is_school_admin(school_id) as admin, app.is_member(school_id) as member, true as has_site from public.site_settings where public_slug = $1', [slug]);
     if (!s) return null;
     // 전체 관리자가 다른 학교에 들어가면 입장 기록이 남는다(학교 전환과 같은 길)
     if (s.admin) await enterSchool(db, s.school_id);
@@ -34,11 +42,12 @@ export async function GET(req: Request) {
     const { rows: [e] } = ok
       ? await db.query<{ id: string }>('select id from public.site_entries where school_id = $1 and kind = $2 and key = $3 and archived_at is null', [s.school_id, kind, key])
       : { rows: [] as { id: string }[] };
-    return { school: s.school_id, admin: s.admin, member: s.member, entry: e?.id ?? null };
+    return { school: s.school_id, admin: s.admin, member: s.member, hasSite: s.has_site, entry: e?.id ?? null };
   }).catch(() => null);
   if (!found) return NextResponse.redirect(new URL('/locked?reason=admin', url), 303);
   if (!found.member) return NextResponse.redirect(new URL('/locked?reason=admin', url), 303);
-  const to = goto === 'news' ? '/site?box=news&new=1'
+  const to = !found.hasSite ? '/site?box=settings'
+    : goto === 'news' ? '/site?box=news&new=1'
     : goto === 'manage' ? '/site'
     : goto === 'chat' ? '/site?chat=1'
     : found.entry

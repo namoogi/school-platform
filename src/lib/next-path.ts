@@ -1,9 +1,9 @@
 import { PLATFORM_ORIGIN, slugForHost } from './site-hosts';
 
-/** 48차: 로그인 뒤 돌아갈 곳. 이 사이트 안 경로만(다른 사이트로 보내는 열린 넘겨주기 방지) */
+/** 48차: 로그인 뒤 돌아갈 곳. 이 사이트 안 경로만(다른 사이트로 보내는 열린 넘겨주기 방지). 148차: 별관 로그인 주소가 길어 2000자까지 */
 export function safeNext(v: unknown): string | null {
   const s = typeof v === 'string' ? v.trim() : '';
-  if (!s || s.length > 600 || !s.startsWith('/') || s.startsWith('//') || s.includes('\\')) return null;
+  if (!s || s.length > 2000 || !s.startsWith('/') || s.startsWith('//') || s.includes('\\')) return null;
   return s;
 }
 

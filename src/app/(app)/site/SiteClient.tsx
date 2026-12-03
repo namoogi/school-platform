@@ -81,35 +81,52 @@ export function SiteSettingsForm({ initial, schoolName, saved = false }: { initi
     return { ...x, langs, default_lang: langs.includes(x.default_lang) ? x.default_lang : (langs[0] ?? 'ko') };
   });
   return (
-    <form className="card site-form" onSubmit={save} data-testid="site-settings">
-      <h2>{t('site.settings.title')}</h2>
-      <Field label={t('site.settings.slug')} required hint={<>onschools.vercel.app/s/<b>{s.public_slug || t('site.settings.slugPlaceholder')}</b></>}>
-        <input value={s.public_slug} onChange={(e) => setS({ ...s, public_slug: e.target.value })} placeholder={t('site.settings.slugExample')} />
-      </Field>
-      <fieldset><legend>{t('site.settings.langs')}</legend>
-        <div className="row-wrap">{LANGS.map((l) => (
-          <label key={l} className="radio"><input type="checkbox" checked={s.langs.includes(l)} onChange={() => toggleLang(l)} /> {LANG_LABEL[l]}</label>))}</div>
-      </fieldset>
-      <label>{t('site.settings.defaultLang')}
-        <select value={s.default_lang} onChange={(e) => setS({ ...s, default_lang: e.target.value as Lang })}>
-          {s.langs.map((l) => <option key={l} value={l}>{LANG_LABEL[l]}</option>)}
-        </select>
-      </label>
-      {s.langs.map((l) => (
-        <label key={l}>{t('site.settings.siteTitle', { lang: LANG_LABEL[l] })}
-          <input value={s.site_title[l] ?? ''} onChange={(e) => setS({ ...s, site_title: { ...s.site_title, [l]: e.target.value } })} />
-        </label>
-      ))}
-      <label>{t('site.settings.theme')}
-        <select value={s.theme} onChange={(e) => setS({ ...s, theme: e.target.value as SiteTheme })} data-testid="site-theme">
-          {SITE_THEMES.map((x) => <option key={x.key} value={x.key}>{t(labelKey('theme', x.key))} — {t(labelKey('themeNote', x.key))}</option>)}
-        </select>
-      </label>
-      <label className="radio"><input type="checkbox" checked={s.is_open} onChange={(e) => setS({ ...s, is_open: e.target.checked })} /> {t('site.settings.isOpen')}</label>
-      {/* 91차(ADR 0036): 방문·상담 신청 — 쪽에 '방문·상담 신청' 블록을 넣고 이것을 켜면 방문자가 신청을 남긴다 */}
-      <label className="radio"><input type="checkbox" checked={s.inquiry_open} onChange={(e) => setS({ ...s, inquiry_open: e.target.checked })} data-testid="site-inquiry-open" /> {t('site.settings.inquiryOpen')}</label>
-      {msg && <p className="banner" data-tone={msg.tone} role="status">{msg.text}</p>}
-      <div className="form-actions"><button type="submit" className="btn btn-primary">{t('site.settings.save')}</button></div>
+    // 155차: 한 장짜리 긴 양식을 묶음별 카드(기본 정보 · 언어 · 디자인 · 공개)로 나눠 넓은 화면에서 두 줄로 놓는다. 저장은 한 번에
+    <form className="site-settings" onSubmit={save} data-testid="site-settings">
+      <div className="site-settings-grid">
+        <section className="card site-form">
+          <h2>{t('site.settings.group.basic')}</h2>
+          <Field label={t('site.settings.slug')} required hint={<>onschools.vercel.app/s/<b>{s.public_slug || t('site.settings.slugPlaceholder')}</b></>}>
+            <input value={s.public_slug} onChange={(e) => setS({ ...s, public_slug: e.target.value })} placeholder={t('site.settings.slugExample')} />
+          </Field>
+          {s.langs.map((l) => (
+            <label key={l}>{t('site.settings.siteTitle', { lang: LANG_LABEL[l] })}
+              <input value={s.site_title[l] ?? ''} onChange={(e) => setS({ ...s, site_title: { ...s.site_title, [l]: e.target.value } })} />
+            </label>
+          ))}
+        </section>
+        <section className="card site-form">
+          <h2>{t('site.settings.group.langs')}</h2>
+          <fieldset><legend>{t('site.settings.langs')}</legend>
+            <div className="row-wrap">{LANGS.map((l) => (
+              <label key={l} className="radio"><input type="checkbox" checked={s.langs.includes(l)} onChange={() => toggleLang(l)} /> {LANG_LABEL[l]}</label>))}</div>
+          </fieldset>
+          <label>{t('site.settings.defaultLang')}
+            <select value={s.default_lang} onChange={(e) => setS({ ...s, default_lang: e.target.value as Lang })}>
+              {s.langs.map((l) => <option key={l} value={l}>{LANG_LABEL[l]}</option>)}
+            </select>
+          </label>
+        </section>
+        <section className="card site-form">
+          <h2>{t('site.settings.group.design')}</h2>
+          <label>{t('site.settings.theme')}
+            <select value={s.theme} onChange={(e) => setS({ ...s, theme: e.target.value as SiteTheme })} data-testid="site-theme">
+              {SITE_THEMES.map((x) => <option key={x.key} value={x.key}>{t(labelKey('theme', x.key))} — {t(labelKey('themeNote', x.key))}</option>)}
+            </select>
+          </label>
+          <p className="fine muted">{t('site.settings.group.designHint')}</p>
+        </section>
+        <section className="card site-form">
+          <h2>{t('site.settings.group.publish')}</h2>
+          <label className="radio"><input type="checkbox" checked={s.is_open} onChange={(e) => setS({ ...s, is_open: e.target.checked })} /> {t('site.settings.isOpen')}</label>
+          {/* 91차(ADR 0036): 방문·상담 신청 — 쪽에 '방문·상담 신청' 블록을 넣고 이것을 켜면 방문자가 신청을 남긴다 */}
+          <label className="radio"><input type="checkbox" checked={s.inquiry_open} onChange={(e) => setS({ ...s, inquiry_open: e.target.checked })} data-testid="site-inquiry-open" /> {t('site.settings.inquiryOpen')}</label>
+        </section>
+      </div>
+      <div className="site-settings-save">
+        {msg && <p className="banner" data-tone={msg.tone} role="status">{msg.text}</p>}
+        <button type="submit" className="btn btn-primary">{t('site.settings.save')}</button>
+      </div>
     </form>
   );
 }
@@ -156,10 +173,11 @@ type Asset = { id: string; name: string; mime?: string };
 const NEW_BLOCK: Record<Block['type'], () => Block> = {
   heading: () => ({ type: 'heading', text: {} }), text: () => ({ type: 'text', text: {} }), notice: () => ({ type: 'notice', text: {} }),
   image: () => ({ type: 'image', asset: '', alt: {} }), gallery: () => ({ type: 'gallery', assets: [] }),
-  video: () => ({ type: 'video', url: {} }), story_page: () => ({ type: 'story_page', text: {} }),
+  video: () => ({ type: 'video', url: {} }), story_page: () => ({ type: 'story_page', text: {} }), app: () => ({ type: 'app', app: '', size: 'm' }),
   section: () => ({ type: 'section', template: 'text', title: {}, body: {} }), news_list: () => ({ type: 'news_list', count: 3, style: 'cards' }),
   download: () => ({ type: 'download', asset: '', label: {} }),
   inquiry: () => ({ type: 'inquiry', title: {}, body: {} }),
+  subpages: () => ({ type: 'subpages' }),
 };
 type SectionBlock = Extract<Block, { type: 'section' }>;
 const HAS_PHOTO: SectionTemplate[] = ['media-left', 'media-right', 'banner'];
@@ -175,7 +193,7 @@ function clean(v: unknown): unknown {
   return v;
 }
 const norm = (c: Content) => JSON.stringify(clean(c));
-const when = (d: string, locale: string) => new Date(d).toLocaleString(locale, { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const when = (d: string, locale: string, tz: string) => new Date(d).toLocaleString(locale, { timeZone: tz, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 function LangFields({ value, onChange, langs, label, multiline }: { value: LText | undefined; onChange: (v: LText) => void; langs: Lang[]; label: string; multiline?: boolean }) {
   return (
@@ -230,7 +248,7 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
   /** 126차(ADR 0046): 상위 메뉴로 고를 수 있는 쪽(이 쪽·홈 제외) */ menuParents?: { key: string; title: string }[];
 }) {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { t, locale, timeZone } = useI18n();
   const latest = detail.versions[0];
   const [content, setContent] = useState<Content>(() => structuredClone(latest.content));
   const [assets, setAssets] = useState(initialAssets);
@@ -405,7 +423,7 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
         <ol className="version-list">
           {detail.versions.map((v) => (
             <li key={v.id}>
-              <span><b>{t('common.version', { v: v.version })}</b> · {when(v.created_at, locale)}{v.note ? ` · ${v.note}` : ''}{v.id === detail.liveVersionId && <> · <span className="badge" data-tone="success">{t('site.status.live')}</span></>}</span>
+              <span><b>{t('common.version', { v: v.version })}</b> · {when(v.created_at, locale, timeZone)}{v.note ? ` · ${v.note}` : ''}{v.id === detail.liveVersionId && <> · <span className="badge" data-tone="success">{t('site.status.live')}</span></>}</span>
               <span className="actions">
                 <Link className="btn btn-ghost btn-sm" href={`/site/preview/${detail.entry.id}?v=${v.version}`} target="_blank">{t('site.entry.preview')}</Link>
                 {canPublish && v.id !== detail.liveVersionId && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run(() => publishVersion(v.id), t('site.entry.publishedVersion', { v: v.version }))}>{t('site.entry.publishThis')}</button>}
@@ -472,6 +490,12 @@ function ProfileFields({ value, langs, assets, onUploaded, onChange }: { value: 
       <label>{t('site.profile.phone')} <span className="fine">{t('site.profile.phoneHint')}</span><input value={(value.phone ?? []).join(', ')} onChange={(e) => onChange({ ...value, phone: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></label>
       <label>{t('site.profile.facebook')}<input value={value.facebook ?? ''} onChange={(e) => onChange({ ...value, facebook: e.target.value || undefined })} placeholder="https://www.facebook.com/…" /></label>
       <LangFields label={t('site.profile.footer')} value={value.footer} langs={langs} multiline onChange={(footer) => onChange({ ...value, footer })} />
+      {/* 136차(ADR 0052): 메뉴 구조 — 위 메뉴(기본)·옆 메뉴·한 쪽 스크롤. 학사 기본·새벽빛 디자인에는 적용되지 않는다 */}
+      <label>{t('site.facet.nav')} <span className="fine">{t('site.profile.layoutHint')}</span>
+        <select value={value.layout ?? 'top'} data-testid="site-layout" onChange={(e) => onChange({ ...value, layout: e.target.value === 'top' ? undefined : (e.target.value as 'side' | 'onepage') })}>
+          {(['top', 'side', 'onepage'] as const).map((v) => <option key={v} value={v}>{t(`site.facet.nav.${v}`)} — {t(`site.facet.nav.${v}.note`)}</option>)}
+        </select>
+      </label>
     </section>
   );
 }

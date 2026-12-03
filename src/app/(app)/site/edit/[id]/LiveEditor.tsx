@@ -6,7 +6,7 @@ import {
   ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, GripVertical, ImagePlus, LayoutTemplate, Plus, Settings2, Trash2, Undo2, X,
 } from 'lucide-react';
 import {
-  KIND_LABEL, LANG_LABEL, PHOTO_CONSENT, SECTION_LABEL, SECTION_TEMPLATES, pick, type Block, type Content, type EntryKind, type Lang, type LText,
+  effectiveLayout, KIND_LABEL, LANG_LABEL, PHOTO_CONSENT, SECTION_LABEL, SECTION_TEMPLATES, pick, subpagesOf, type Block, type Content, type EntryKind, type Lang, type LText,
   type SectionTemplate, type SiteProfile,
 } from '@/lib/site-shared';
 import type { PublicSite } from '@/lib/site';
@@ -51,9 +51,10 @@ const HAS_ITEMS: SectionTemplate[] = ['cards', 'photos', 'facts', 'steps'];
  * - 바뀐 내용은 기존 판 저장 API로 새 판(시안)이 된다. 공개는 학교 관리자만(서버 RLS가 다시 막는다).
  * - 편집 모드를 끄면 방문자에게 보일 모습(숨긴 구역 빠짐)을 같은 그리기로 본다.
  */
-export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, assets: initialAssets, news, profile, siteOpen, backHref, pages = [] }: {
+export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, assets: initialAssets, news, profile, siteOpen, backHref, pages = [], annexApps = [] }: {
   /** 48차: 공개 화면에서 왔으면 돌아갈 주소 */ backHref?: string | null;
   /** 53차: 관리 화면 안에서 다른 쪽으로 바로 옮겨 고친다 */ pages?: { id: string; kind: EntryKind; key: string; title: string }[];
+  /** 151차: '학교 앱' 블록에서 고를 등록 앱 */ annexApps?: { clientId: string; name: string }[];
   detail: Detail; frame: PublicSite; langs: Lang[]; defaultLang: Lang; canPublish: boolean; assets: Asset[]; news: NewsItem[];
   profile: SiteProfile | null; siteOpen: boolean;
 }) {
@@ -247,7 +248,7 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
           onMove={move} onHide={hide} onRemove={remove} onSettings={() => setSettingsOf(settingsOf === i ? null : i)}
           onDragStart={() => setDrag({ from: i, over: null })} onDragEnd={() => setDrag(null)} />
         {settingsOf === i && (
-          <BlockSettings i={i} b={b} langs={langs} lang={lang} onFocus={arm} typed={typed} change={change} assets={assets}
+          <BlockSettings i={i} b={b} langs={langs} lang={lang} onFocus={arm} typed={typed} change={change} assets={assets} annexApps={annexApps}
             onAddPhoto={() => setPicker({ mode: 'gallery', i })} />
         )}
         {b.hidden && <p className="le-hidden-note">{t('site.edit.hiddenNote')}</p>}
@@ -255,7 +256,19 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
       </div>
     ),
     showEmpty: (i) => sel === i,
+    note: (k) => t(k === 'app' ? 'site.edit.appNote' : 'site.edit.subpagesNote'),
   } : undefined;
+  // 140차: 방문자 보기의 '하위 쪽 바로 가기·함께 보기' — 공개 화면과 같은 규칙(공개된 쪽, 실제 메뉴 구조). 지금 고치는 쪽은 편집 중인 판의 제목·상위 메뉴로 바꿔 끼운다
+  // 메뉴에 싣지 않는 쪽(unlisted)은 공개 화면처럼 메뉴에 넣지 않고 '함께 보기'도 만들지 않는다
+  const listed = entry.kind === 'page' && !isHome && entry.visibility === 'public';
+  const navHere = listed
+    ? [...frame.nav.filter((n) => n.key !== entry.key), { key: entry.key, title: content.title, parent: content.menu?.parent ?? null }]
+    : frame.nav;
+  // 틀(옆 메뉴)도 같은 메뉴 목록으로 그린다 — '함께 보기'를 뺄지와 옆 메뉴가 그려지는지가 어긋나지 않게
+  const frameHere = { ...frame, nav: navHere };
+  const subpages = listed
+    ? subpagesOf(navHere, entry.key, { layout: effectiveLayout(frame.theme, ((isHome ? content.site : profile) ?? undefined)?.layout), hasNews: frame.has_news })
+    : [];
 
   const title = pick(content.title, lang, defaultLang) || entry.key;
   const virtue = String(entry.meta.virtue ?? ''), character = String(entry.meta.character ?? '');
@@ -266,7 +279,7 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
   return (
     <div className="le" data-testid="live-editor">
       {consentDialog}
-      <div className="le-toolbar" role="region" aria-label={t('site.edit.toolbar')} data-testid="le-toolbar">
+      <div className="le-toolbar" data-sticky-top="" role="region" aria-label={t('site.edit.toolbar')} data-testid="le-toolbar">
         <div className="le-toolbar-row">
           <Link className="btn btn-ghost btn-sm" href={`/site?box=${kind}&id=${entry.id}`} data-testid="le-to-form"><ArrowLeft size={16} aria-hidden="true" />{t('site.edit.toForm')}</Link>
           {pages.length > 1 && (
@@ -348,10 +361,10 @@ export function LiveEditor({ detail, frame, langs, defaultLang, canPublish, asse
           // 쪽 머리 고르기도 구역과 같게: 글 칸에 들어갈 때나 누름이 끝난 뒤(click)만. 누르는 순간 빈 칸이 펼쳐지면 표지 사진 단추가 밀려 누름이 사라진다
           onFocusCapture={(e) => { const el = e.target as HTMLElement; if (el.classList.contains('le-text') && el.closest('.site-head')) setSel(-1); }}
           onClick={(e) => { if ((e.target as HTMLElement).closest('.site-head')) setSel(-1); }}>
-          <SiteFrame site={frame} lang={lang} current={current} path="" profile={(isHome ? content.site : profile) ?? undefined} assetUrl={assetUrl}>
+          <SiteFrame site={frameHere} lang={lang} current={current} path="" profile={(isHome ? content.site : profile) ?? undefined} assetUrl={assetUrl}>
             <PageHead content={content} lang={lang} fallback={defaultLang} asset={assetUrl} meta={meta} ed={ed} />
             <SiteBlocks content={content} lang={lang} fallback={defaultLang} assetUrl={assetUrl} link={() => '#'} news={news}
-              textInImage={String(entry.meta.text_in_image) === 'true'} ed={ed} />
+              textInImage={String(entry.meta.text_in_image) === 'true'} ed={ed} subpages={subpages} />
             {editing && content.blocks.length === 0 && (
               <p className="le-placeholder">{t('site.edit.noBlocks')}</p>
             )}
@@ -498,7 +511,7 @@ function BlockBar({ i, b, count, settingsOpen, onMove, onHide, onRemove, onSetti
 }) {
   const { t } = useI18n();
   const name = blockLabel(t, b, blockName(b));
-  const hasSettings = b.type === 'section' || b.type === 'gallery' || b.type === 'news_list' || b.type === 'video' || b.type === 'image';
+  const hasSettings = b.type === 'section' || b.type === 'gallery' || b.type === 'news_list' || b.type === 'video' || b.type === 'image' || b.type === 'app';
   return (
     <div className="le-bar" role="group" aria-label={t('site.edit.bar.group', { n: i + 1, name })}>
       <button type="button" className="le-grip" data-grip={i} draggable
@@ -528,9 +541,10 @@ function BlockBar({ i, b, count, settingsOpen, onMove, onHide, onRemove, onSetti
 }
 
 // ── 구역 설정 (글·사진 밖의 값) ──────────────────────────
-function BlockSettings({ i, b, langs, lang, onFocus, typed, change, assets, onAddPhoto }: {
+function BlockSettings({ i, b, langs, lang, onFocus, typed, change, assets, onAddPhoto, annexApps = [] }: {
   i: number; b: Block; langs: Lang[]; lang: Lang; onFocus: () => void;
   typed: (fn: (c: Content) => Content) => void; change: (fn: (c: Content) => Content, record?: boolean) => void; assets: Asset[]; onAddPhoto: () => void;
+  annexApps?: { clientId: string; name: string }[];
 }) {
   const { t } = useI18n();
   const at = (...p: EditPath): EditPath => ['blocks', i, ...p];
@@ -614,6 +628,31 @@ function BlockSettings({ i, b, langs, lang, onFocus, typed, change, assets, onAd
       <label key={l}>{t('site.edit.settings.videoUrl')} <span className="fine">{LANG_LABEL[l]} · YouTube·Vimeo·Google Drive</span>
         <input value={b.url[l] ?? ''} onFocus={onFocus} onChange={(e) => typed((c) => setLangText(c, at('url'), l, e.target.value.trim()))} />
       </label>))}</>;
+  } else if (b.type === 'app') {
+    // 151차: 등록한 앱 고르기 · 앱 안 경로 · 높이. 등록 앱이 없으면(또는 교사라 목록이 안 보이면) 안내만
+    body = <>
+      {annexApps.length === 0 && !b.app
+        ? <p className="fine" data-testid="app-none">{t('site.edit.settings.appNone')}</p>
+        : <label>{t('site.edit.settings.app')}
+            <select value={b.app} onChange={(e) => setB({ ...b, app: e.target.value })} data-testid="app-select">
+              <option value="">{t('site.edit.settings.appPick')}</option>
+              {annexApps.map((a) => <option key={a.clientId} value={a.clientId}>{a.name}</option>)}
+              {b.app && !annexApps.some((a) => a.clientId === b.app) && <option value={b.app}>{b.app}</option>}
+            </select>
+          </label>}
+      <div className="le-row">
+        <label>{t('site.edit.settings.appPath')} <span className="fine">{t('site.edit.settings.appPathHint')}</span>
+          <input value={b.path ?? ''} placeholder="/" onFocus={onFocus} onChange={(e) => typed((c) => setAt(c, at('path'), e.target.value.trim() || undefined))} />
+        </label>
+        <label>{t('site.edit.settings.appSize')}
+          <select value={b.size ?? 'm'} onChange={(e) => setB({ ...b, size: e.target.value as 's' | 'm' | 'l' })}>
+            <option value="s">{t('site.edit.settings.appSize.s')}</option>
+            <option value="m">{t('site.edit.settings.appSize.m')}</option>
+            <option value="l">{t('site.edit.settings.appSize.l')}</option>
+          </select>
+        </label>
+      </div>
+    </>;
   } else if (b.type === 'image') {
     body = <>{langs.map((l) => (
       <label key={l}>{t('site.edit.alt')} <span className="fine">{LANG_LABEL[l]} · {t('site.edit.settings.altHint')}</span>

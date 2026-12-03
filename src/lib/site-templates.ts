@@ -4,9 +4,12 @@ import { NotFoundError, ValidationError } from './services';
 import { proposeFills, putProposal, type Proposal } from './site-autofill';
 import { readPlainText } from './readers';
 import { crawlSite, fetchImage } from './site-crawl';
+import { movePath, splitSubmenuPages } from './site-template-split';
+import { withExtras } from './site-template-extras';
+import type { TemplateFacets } from './site-template-facets';
 
 /**
- * 65차 ADR 0031 — 학교 홈페이지 템플릿 7종.
+ * 65차 ADR 0031 — 학교 홈페이지 템플릿(65차 7종 → 138차 12종).
  * 템플릿 = 추천 테마 + 쪽 목록(기존 블록 형식) + 빈 칸 목록(slots) + 공개 의무 안내. 고르면 그 학교에 시안 쪽(1판)을 만든다(공개는 사람).
  * 빈 칸 목록은 66차 자동 배치·67차 기존 사이트 이전이 채운다. 조사: docs/research/homepage-templates-2026-11.md
  */
@@ -17,9 +20,11 @@ export type Slot = {
   clues: string[];
 };
 export type TemplatePage = { kind: 'page'; key: string; sort: number; content: Content };
-export type SiteTemplate = {
+export type SiteTemplate = TemplateFacets & {
   key: string; version: number; name: string; summary: string; fits: string[]; firstScreen: string;
   theme: SiteTheme; langs: ('ko' | 'en' | 'th')[]; pages: TemplatePage[]; slots: Slot[]; mustHave: string[];
+  /** 135차: 하위 메뉴를 쪽으로 나누기 전 원본(예시 글은 원본 순서대로 채운 뒤 같은 방식으로 나눈다). 한 쪽 구조는 없음 */
+  source?: TemplatePage[];
 };
 
 // ── 블록 짓기 도우미 (안내 문구는 '[ … ]'로 감싼다: 자동 배치·사람이 바꿀 자리) ──
@@ -66,9 +71,10 @@ const commonSlots = (): Slot[] => [
   slot('footer', 'home', ['site', 'footer'], 'contact', '바닥 연락처', '학교 이름 · 대표 전화 · 이메일', ['전화', '연락처', '이메일', 'phone', 'email', 'contact']),
 ];
 
-export const SITE_TEMPLATES: SiteTemplate[] = [
+const RAW_TEMPLATES: SiteTemplate[] = [
   {
-    key: 'notice', version: 4, name: '알림 중심형', theme: 'clear', langs: ['ko'],
+    key: 'notice', version: 8, name: '알림 중심형', theme: 'clear', langs: ['ko'],
+    nav: 'side', first: 'board', contents: ['notice'],
     summary: '재학생 가정이 매일 찾는 알림·소식·학사일정·급식을 첫 화면에 둡니다.',
     fits: ['공립·지역 학교', '재학생 가정이 주 방문자', '공지가 많은 학교'], firstScreen: '알림 · 최근 소식 · 학사일정 · 급식',
     mustHave: ['학교 소개(인사말·연혁·교육목표)', '학사일정', '오시는 길', '입학·전학 안내'],
@@ -96,7 +102,8 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
         section({ anchor: 'way', template: 'text', title: ko('오시는 길'), body: ko('[주소·대중교통·주차]') }),
       ]),
       page('school-life', 2, ko('학교 생활'), [
-        section({ anchor: 'calendar', template: 'facts', title: ko('학사일정'), items: [{ title: ko('[월]'), body: ko('[주요 일정]') }] }),
+        // 129차: 학사일정은 석 달 치(실제 학교 안내 길이) — 한 칸짜리 목록이 늘어나지 않게
+        section({ anchor: 'calendar', template: 'facts', title: ko('학사일정'), items: [1, 2, 3].map((i) => ({ title: ko(`[알림 달 ${i}]`), body: ko(`[알림 달 ${i} 일정]`) })) }),
         section({ anchor: 'lunch', template: 'text', title: ko('급식'), body: ko('[급식 운영 안내 · 이번 달 식단표는 PDF로 올려 주세요]') }),
         section({ anchor: 'afterschool', template: 'text', title: ko('방과후·돌봄'), body: ko('[운영 시간·신청 방법]') }),
         section({ anchor: 'counsel', template: 'text', title: ko('상담·학교폭력 신고'), body: ko('[알림 상담 안내]') }),
@@ -123,7 +130,8 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'story', version: 6, name: '이야기형', theme: 'ivory', langs: ['ko'],
+    key: 'story', version: 9, name: '이야기형', theme: 'ivory', langs: ['ko'],
+    nav: 'top', first: 'magazine', contents: ['story'],
     summary: '교육철학과 학교의 하루를 사진과 이야기로 보여 줍니다.',
     fits: ['사립·대안학교', '교육철학으로 알려지는 학교'], firstScreen: '큰 사진 · 교육철학 · 하루 이야기',
     mustHave: ['교육철학', '배움(교육과정)', '입학 문의 방법'],
@@ -174,7 +182,8 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'admissions', version: 5, name: '입학 모집형', theme: 'bold', langs: ['ko', 'en'],
+    key: 'admissions', version: 8, name: '입학 모집형', theme: 'bold', langs: ['ko', 'en'],
+    nav: 'top', first: 'landing', contents: ['admission'],
     summary: '예비 학부모가 차별점을 보고 문의·견학·지원으로 이어지게 합니다.',
     fits: ['신입생을 모집하는 사립·국제학교'], firstScreen: '차별점 3가지 · 입학 단추',
     mustHave: ['입학 절차', '학비·추가 비용', '자주 묻는 질문', '문의처'],
@@ -218,7 +227,8 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'project', version: 7, name: '프로젝트형', theme: 'studio', langs: ['ko'],
+    key: 'project', version: 10, name: '프로젝트형', theme: 'studio', langs: ['ko'],
+    nav: 'top', first: 'gallery', contents: ['project'],
     summary: '학생 프로젝트와 작품을 사진 묶음으로 보여 주는 PBL 학교용입니다.',
     fits: ['PBL·프로젝트 중심 대안학교', '발표회·전시가 많은 학교'], firstScreen: '프로젝트 소개 · 발표회 소식',
     mustHave: ['배움의 방식(PBL 흐름)', '프로젝트 목록', '학생 작품 공개 허가'],
@@ -243,7 +253,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
           { title: ko('[이름 · 맡은 분야]'), body: ko('[한 줄 소개]') }, { title: ko('[이름 · 맡은 분야]'), body: ko('[한 줄 소개]') }, { title: ko('[이름 · 맡은 분야]'), body: ko('[한 줄 소개]') }] }),
       ]),
       page('projects', 2, ko('프로젝트'), [
-        section({ anchor: 'current', template: 'cards', variant: 'feature-filter', eyebrow: ko('질문을 끝까지 따라간 기록'), title: ko('이번 학기 프로젝트'), items: [{ title: ko('[프로젝트 이름]'), body: ko('[질문 · 결과물 · 참여 학년]'), tag: ko('[학년 1]') }, { title: ko('[프로젝트 이름]'), body: ko('[설명]'), tag: ko('[학년 2]') }, { title: ko('[프로젝트 이름]'), body: ko('[프로젝트 확장 설명]'), tag: ko('[학년 1]') }] }),
+        section({ template: 'cards', variant: 'feature-filter', eyebrow: ko('질문을 끝까지 따라간 기록'), title: ko('이번 학기 프로젝트'), items: [{ title: ko('[프로젝트 이름]'), body: ko('[질문 · 결과물 · 참여 학년]'), tag: ko('[학년 1]') }, { title: ko('[프로젝트 이름]'), body: ko('[설명]'), tag: ko('[학년 2]') }, { title: ko('[프로젝트 이름]'), body: ko('[프로젝트 확장 설명]'), tag: ko('[학년 1]') }] }),
       ]),
       page('works', 3, ko('학생 작품'), [
         section({ template: 'cards', variant: 'portfolio', eyebrow: ko('작은 시도, 새로운 발견'), title: ko('학생 작품 아카이브'), body: ko('[학생·보호자 공개 허가를 받은 작품만 올립니다]'), items: [1, 2, 3, 4, 5, 6].map((n) => ({ title: ko(`[작품 이름 ${n}]`), tag: ko(`[분야 ${(n - 1) % 3 + 1}]`), body: ko(`[작품 설명 ${n}]`) })) }),
@@ -262,7 +272,8 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'mission', version: 4, name: '사명·후원형', theme: 'lamp', langs: ['ko', 'en'],
+    key: 'mission', version: 8, name: '사명·후원형', theme: 'lamp', langs: ['ko', 'en'],
+    nav: 'top', first: 'hero', contents: ['mission'],
     summary: '학교의 사명과 함께하는 방법(후원·봉사·기도)을 분명히 알립니다.',
     fits: ['기독교·선교 학교', '후원으로 운영되는 비영리 학교'], firstScreen: '사명 · 후원 단추 · 소식',
     mustHave: ['사명·신앙 고백', '후원 방법과 쓰임', '재정 보고(있으면)'],
@@ -278,13 +289,16 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
       ], { site: contact({ label: '후원하기', href: '/p/partner', en: 'Give' }) }),
       page('mission', 1, kb('사명과 신앙', 'Mission & faith'), [
         section({ template: 'quote', body: kb('[사명 선언문]', '[Mission statement]') }),
-        section({ anchor: 'beliefs', template: 'facts', title: kb('우리가 믿는 것', 'What we believe'), items: [{ title: kb('[고백 1]', '[Belief 1]'), body: kb('[설명]', '[Description]') }] }),
+        section({ anchor: 'beliefs', template: 'facts', title: kb('우리가 믿는 것', 'What we believe'), items: [{ title: kb('[고백 1]', '[Belief 1]'), body: kb('[설명]', '[Description]') },
+          // 129차: 고백·쓰임은 세 가지(실제 길이) — 한 칸짜리 목록이 늘어나지 않게
+          ...[2, 3].map((i) => ({ title: kb(`[고백 ${i}]`, `[Belief ${i}]`), body: kb(`[사명 고백 ${i} 설명]`, `[Mission belief ${i} note]`) }))] }),
         // 126차(ADR 0046): 사명과 신앙 아래 하위 메뉴 — 걸어온 길
         section({ anchor: 'story', template: 'steps', variant: 'timeline', title: kb('걸어온 길', 'Our story'), items: [1, 2, 3].map((i) => ({ title: kb(`[사명 연혁 ${i}]`, `[Mission year ${i}]`), body: kb(`[사명 연혁 ${i} 내용]`, `[Mission year ${i} note]`) })) }),
       ]),
       page('partner', 2, kb('함께하기', 'Partner with us'), [
         section({ anchor: 'ways', template: 'cards', title: kb('함께하는 방법', 'Ways to partner'), items: [{ title: kb('정기 후원', 'Monthly giving'), body: kb('[계좌·방법]', '[Account · how]') }, { title: kb('봉사', 'Volunteer'), body: kb('[필요한 봉사]', '[Volunteering needed]') }, { title: kb('기도', 'Prayer'), body: kb('[기도 제목 받는 방법]', '[How to receive prayer letters]') }] }),
-        section({ anchor: 'funds', template: 'facts', title: kb('후원금은 이렇게 쓰입니다', 'How gifts are used'), items: [{ title: kb('[쓰임 1]', '[Use 1]'), body: kb('[비율·설명]', '[Share · note]') }] }),
+        section({ anchor: 'funds', template: 'facts', title: kb('후원금은 이렇게 쓰입니다', 'How gifts are used'), items: [{ title: kb('[쓰임 1]', '[Use 1]'), body: kb('[비율·설명]', '[Share · note]') },
+          ...[2, 3].map((i) => ({ title: kb(`[쓰임 ${i}]`, `[Use ${i}]`), body: kb(`[사명 쓰임 ${i} 설명]`, `[Mission use ${i} note]`) }))] }),
         section({ anchor: 'report', template: 'text', title: kb('재정 보고', 'Financial reports'), body: kb('[사명 재정 보고 안내]', '[Mission financial report note]') }),
         section({ anchor: 'contact', template: 'cta', title: kb('후원 문의', 'Partnership enquiries'), body: kb('[담당자 연락처]', '[Contact person]'), button: { label: kb('문의하기', 'Contact us'), href: '/p/partner' } }),
       ]),
@@ -302,7 +316,8 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     ],
   },
   {
-    key: 'international', version: 4, name: '국제·다국어형', theme: 'horizon', langs: ['en', 'ko', 'th'],
+    key: 'international', version: 8, name: '국제·다국어형', theme: 'horizon', langs: ['en', 'ko', 'th'],
+    nav: 'top', first: 'landing', contents: ['international', 'admission'],
     summary: '여러 언어로 교육과정 경로와 입학 여정을 안내합니다.',
     fits: ['국제학교', '외국 가정·현지 가정을 함께 받는 학교'], firstScreen: '다국어 소개 · 문의 단추',
     mustHave: ['교육과정 경로(학년·인가)', '입학 여정', '학생 생활(기숙·통학)', '언어별 연락처'],
@@ -331,12 +346,13 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
         section({ anchor: 'safeguarding', template: 'text', title: { en: 'Safeguarding', ko: '아동 보호', th: 'การคุ้มครองเด็ก' }, body: { en: '[Intl safeguarding]' } }),
       ]),
       page('curriculum', 2, { en: 'Curriculum', ko: '교육과정', th: 'หลักสูตร' }, [
-        section({ anchor: 'pathway', template: 'steps', title: { en: 'Pathway', ko: '경로' }, items: [{ title: { en: '[Stage]' }, body: { en: '[Programme · accreditation]' } }] }),
+        section({ anchor: 'pathway', template: 'steps', title: { en: 'Pathway', ko: '경로' }, // 129차: 경로는 세 단계, 학비는 세 줄(실제 안내 길이)
+          items: [1, 2, 3].map((i) => ({ title: { en: `[Intl stage ${i}]` }, body: { en: `[Intl stage ${i} programme]` } })) }),
         section({ anchor: 'languages', template: 'cards', title: { en: 'Language support', ko: '언어 지원', th: 'การสนับสนุนด้านภาษา' }, items: [1, 2].map((i) => ({ title: { en: `[Intl language ${i}]` }, body: { en: `[Intl language ${i} note]` } })) }),
       ]),
       page('admissions', 3, { en: 'Admissions', ko: '입학', th: 'การรับสมัคร' }, [
         section({ anchor: 'journey', template: 'steps', title: { en: 'Admissions journey', ko: '입학 여정' }, items: [{ title: { en: 'Enquire' }, body: { en: '[How]' } }, { title: { en: 'Visit' }, body: { en: '[Tour days]' } }, { title: { en: 'Apply' }, body: { en: '[Documents · assessment]' } }, { title: { en: 'Join' }, body: { en: '[Enrolment]' } }] }),
-        section({ anchor: 'fees', template: 'facts', title: { en: 'Fees', ko: '학비' }, items: [{ title: { en: '[Fee]' }, body: { en: '[Amount · terms]' } }] }),
+        section({ anchor: 'fees', template: 'facts', title: { en: 'Fees', ko: '학비' }, items: [1, 2, 3].map((i) => ({ title: { en: `[Intl fee ${i}]` }, body: { en: `[Intl fee ${i} terms]` } })) }),
         { type: 'inquiry', anchor: 'enquire', title: { en: 'Enquire', ko: '문의하기', th: 'ติดต่อสอบถาม' }, body: { en: '[Intl enquiry note]' } },
       ]),
       page('student-life', 4, { en: 'Student life', ko: '학생 생활', th: 'ชีวิตนักเรียน' }, [
@@ -356,7 +372,8 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   },
   {
     // 90차: 대표 3종의 유치원(골격 D 그래픽 마스크형) — 둥글게 오린 놀이 사진, 연령별 반, 하루 일과 시간 띠, 학부모 질문
-    key: 'kinder', version: 6, name: '유치원형', theme: 'play', langs: ['ko'],
+    key: 'kinder', version: 9, name: '유치원형', theme: 'play', langs: ['ko'],
+    nav: 'top', first: 'hero', contents: ['kinder'],
     summary: '아이들의 하루와 반, 학부모가 궁금한 것을 사진과 함께 따뜻하게 보여 줍니다.',
     fits: ['유치원·어린이집', '초등 저학년 중심 학교'], firstScreen: '둥근 놀이 사진 · 우리 반 · 하루 일과',
     mustHave: ['연령별 반 안내', '하루 일과', '급식·건강 안내', '입학(입소) 상담 방법'],
@@ -412,6 +429,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   },
   {
     key: 'single', version: 4, name: '한 쪽 소개형', theme: 'seed', langs: ['ko'],
+    nav: 'onepage', first: 'landing', contents: ['small'],
     summary: '막 시작한 작은 학교·모임이 한 쪽에 소개·연락·소식을 담습니다.',
     fits: ['막 시작한 작은 학교', '홈스쿨 연합·배움 모임'], firstScreen: '소개 · 하는 일 · 연락',
     mustHave: ['누구를 위한 모임인지', '연락 방법'],
@@ -431,7 +449,156 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
       slot('activities', 'home', ['blocks', 1, 'items'], 'list', '하는 일', '활동 2~4개', ['활동', '프로그램', 'activities', 'programs']),
     ],
   },
+  // ── 138차: 새 구조 템플릿(세 축 중 비어 있던 조합을 채운다, docs/research/site-structures-2026-11.md) ──
+  {
+    key: 'portal', version: 4, name: '바로가기 포털형', theme: 'clear', langs: ['ko'],
+    nav: 'side', first: 'tiles', contents: ['notice'],
+    summary: '첫 화면을 바로가기 타일로 채워 학부모가 자주 찾는 곳(일정·급식·통신문·상담)에 한 번에 갑니다.',
+    fits: ['학부모 문의가 많은 공립·대규모 학교', '찾는 메뉴가 늘 정해진 학교'], firstScreen: '바로가기 타일 · 알림 목록 · 이번 달 일정',
+    mustHave: ['학사일정', '급식 안내', '가정통신문', '상담 신청 방법', '오시는 길'],
+    pages: [
+      page('home', 0, ko('[학교 이름]'), [
+        section({ template: 'cards', variant: 'tiles', eyebrow: ko('자주 찾는 곳'), title: ko('[포털 첫 화면 인사]'), items: [
+          { title: ko('이번 주 알림'), body: ko('[포털 바로가기 1]'), href: '/news' },
+          { title: ko('학사일정'), body: ko('[포털 바로가기 2]'), href: '/p/school-life#calendar' },
+          { title: ko('오늘의 급식'), body: ko('[포털 바로가기 3]'), href: '/p/school-life#meals' },
+          { title: ko('가정통신문'), body: ko('[포털 바로가기 4]'), href: '/p/parents#letters' },
+          // 타일 아홉 개: 큰 첫 타일(2×2) + 작은 타일 여덟이 넓은 화면 네 칸 세 줄·휴대폰 두 칸 여섯 줄을 빈칸 없이 채운다
+          { title: ko('방과후·돌봄'), body: ko('[포털 바로가기 5]'), href: '/p/school-life#after' },
+          { title: ko('상담 신청'), body: ko('[포털 바로가기 6]'), href: '/p/parents#counsel' },
+          { title: ko('자주 찾는 서류'), body: ko('[포털 바로가기 7]'), href: '/p/parents#forms' },
+          { title: ko('인사말'), body: ko('[포털 바로가기 8]'), href: '/p/about#greeting' },
+          { title: ko('오시는 길'), body: ko('[포털 바로가기 9]'), href: '/p/about#way' }] }),
+        news(ko('알림'), 5, 'list'),
+        events('포털', '이번 달 일정'),
+        section({ template: 'cta', title: ko('전화보다 빠른 길'), body: ko('[포털 문의 안내]'), button: { label: ko('상담 신청'), href: '/p/parents#counsel' } }),
+      ], { site: contact({ label: '상담 신청', href: '/p/parents#counsel' }) }),
+      page('school-life', 1, ko('학교생활'), [
+        section({ template: 'text', title: ko('학교생활 한눈에'), body: ko('[포털 학교생활 소개]') }),
+        section({ anchor: 'calendar', template: 'facts', title: ko('학사일정'), items: [1, 2, 3, 4].map((i) => ({ title: ko(`[포털 일정 ${i} 날짜]`), body: ko(`[포털 일정 ${i}]`) })) }),
+        section({ anchor: 'meals', template: 'media-right', variant: 'half', title: ko('급식'), body: ko('[포털 급식 안내]') }),
+        section({ anchor: 'after', template: 'cards', title: ko('방과후·돌봄'), items: [1, 2, 3].map((i) => ({ title: ko(`[포털 방과후 ${i}]`), body: ko(`[포털 방과후 ${i} 안내]`) })) }),
+      ]),
+      page('parents', 2, ko('학부모'), [
+        section({ anchor: 'letters', template: 'facts', title: ko('가정통신문'), body: ko('[포털 가정통신문 안내]'), items: [1, 2, 3].map((i) => ({ title: ko(`[포털 통신문 ${i}]`), body: ko(`[포털 통신문 ${i} 요약]`) })) }),
+        { type: 'inquiry', title: ko('상담 신청'), body: ko('[포털 상담 안내]'), anchor: 'counsel' },
+        section({ anchor: 'forms', template: 'facts', variant: 'faq', title: ko('자주 찾는 서류'), items: [1, 2, 3].map((i) => ({ title: ko(`[포털 서류 ${i}]`), body: ko(`[포털 서류 ${i} 안내]`) })) }),
+      ]),
+      page('about', 3, ko('학교 안내'), [
+        section({ anchor: 'greeting', template: 'media-left', title: ko('인사말'), body: ko('[포털 교장 인사]') }),
+        section({ anchor: 'way', template: 'text', title: ko('오시는 길'), body: ko('[포털 오시는 길]') }),
+      ]),
+    ],
+    slots: [
+      ...commonSlots(),
+      slot('hero-photo', 'home', ['blocks', 0, 'items', 0, 'asset'], 'image', '첫 타일 사진', '학교 건물·운동장처럼 학교를 알아볼 사진(큰 첫 타일 바탕)', ['학교 전경', '건물', '운동장', 'campus']),
+      slot('calendar', 'school-life', ['blocks', 1, 'items'], 'list', '학사일정', '날짜와 행사', ['학사일정', '일정', '행사', 'calendar', 'schedule']),
+      slot('meals', 'school-life', ['blocks', 2, 'body'], 'text', '급식', '식단 보는 곳·알레르기 안내', ['급식', '식단', '알레르기', 'lunch', 'meal']),
+      slot('letters', 'parents', ['blocks', 0, 'items'], 'list', '가정통신문', '제목과 한 줄 요약', ['가정통신문', '안내문', '통신문', 'newsletter']),
+      slot('greeting', 'about', ['blocks', 0, 'body'], 'text', '인사말', '교장 인사', ['인사말', '교장', 'principal', 'welcome']),
+    ],
+  },
+  {
+    key: 'kinder-one', version: 1, name: '유치원 한 쪽형', theme: 'play', langs: ['ko'],
+    nav: 'onepage', first: 'hero', contents: ['kinder', 'small'],
+    summary: '작은 유치원·어린이집이 반·하루·급식·상담을 한 쪽에 담고, 오른쪽 차례로 바로 내려갑니다.',
+    fits: ['반이 서너 개인 작은 유치원', '가정형·공동육아 어린이집'], firstScreen: '둥근 놀이 사진 · 우리 반 · 하루 일과',
+    mustHave: ['연령별 반 안내', '하루 일과', '급식·건강 안내', '상담 연락 방법'],
+    pages: [
+      page('home', 0, ko('[유치원 이름]'), [
+        section({ template: 'banner', variant: 'mask', title: ko('[한 쪽 유치원 인사]'), body: ko('[한 쪽 유치원 소개]'), button: { label: ko('방문 상담'), href: '/#visit' } }),
+        section({ anchor: 'classes', template: 'cards', variant: 'stages', eyebrow: ko('우리 반'), title: ko('나이에 맞춘 반'), items: [1, 2, 3].map((i) => ({ title: ko(`[한 쪽 반 ${i}]`), body: ko(`[한 쪽 반 ${i} 소개]`) })) }),
+        section({ anchor: 'day', template: 'steps', variant: 'timeline', eyebrow: ko('하루 일과'), title: ko('아이들의 하루'), items: [1, 2, 3, 4].map((i) => ({ title: ko(`[한 쪽 시간 ${i}]`), body: ko(`[한 쪽 활동 ${i}]`) })) }),
+        section({ anchor: 'meals', template: 'media-right', variant: 'half', eyebrow: ko('건강하게 자라는 습관'), title: ko('급식과 건강'), body: ko('[한 쪽 급식 안내]') }),
+        section({ anchor: 'faq', template: 'facts', variant: 'faq', title: ko('학부모가 자주 묻는 질문'), items: [1, 2].map((i) => ({ title: ko(`[한 쪽 질문 ${i}]`), body: ko(`[한 쪽 답 ${i}]`) })) }),
+        section({ anchor: 'visit', template: 'cta', title: ko('직접 와서 보세요'), body: ko('[한 쪽 상담 연락]') }),
+      ], { site: contact({ label: '방문 상담', href: '/#visit' }) }),
+    ],
+    slots: [
+      ...commonSlots(),
+      slot('hero-photo', 'home', ['blocks', 0, 'asset'], 'image', '첫 화면 놀이 사진', '아이들이 노는 장면(얼굴은 보호자 허락이 있을 때만)', ['놀이', '교실', 'playground']),
+      slot('classes', 'home', ['blocks', 1, 'items'], 'list', '우리 반', '반 이름·나이·한 줄 소개', ['반', '연령', '만 3세', '만 4세', '만 5세', 'class']),
+      slot('day', 'home', ['blocks', 2, 'items'], 'list', '하루 일과', '시간과 활동', ['일과', '하루', '시간표', 'daily', 'schedule']),
+      slot('meals', 'home', ['blocks', 3, 'body'], 'text', '급식과 건강', '급식·간식·건강 안내', ['급식', '간식', '식단', '건강', 'meal']),
+    ],
+  },
+  {
+    key: 'mission-one', version: 1, name: '후원 한 쪽형', theme: 'lamp', langs: ['ko'],
+    nav: 'onepage', first: 'hero', contents: ['mission', 'small'],
+    summary: '사명·섬기는 곳·후원 방법·쓰임을 한 쪽 이야기로 이어 보여 주고, 후원 단추로 바로 내려갑니다.',
+    fits: ['후원으로 세운 작은 학교·배움터', '선교지 학교의 소개 쪽'], firstScreen: '사명 한 문장 · 섬기는 마을 · 후원 방법',
+    mustHave: ['사명', '후원 방법과 쓰임', '후원 문의'],
+    pages: [
+      page('home', 0, ko('[학교 이름]'), [
+        section({ template: 'banner', title: ko('[한 쪽 사명 한 문장]'), body: ko('[한 쪽 사명 소개]'), button: { label: ko('후원하기'), href: '/#give' } }),
+        section({ anchor: 'serve', template: 'media-right', eyebrow: ko('우리가 섬기는 곳'), title: ko('[한 쪽 섬기는 곳]'), body: ko('[한 쪽 섬기는 이야기]') }),
+        { ...stats('한 쪽 사명', 3), anchor: 'impact' },
+        section({ anchor: 'give', template: 'cards', title: ko('함께하는 방법'), items: [
+          { title: ko('정기 후원'), body: ko('[한 쪽 후원 방법]') }, { title: ko('봉사'), body: ko('[한 쪽 봉사]') }, { title: ko('기도'), body: ko('[한 쪽 기도]') }] }),
+        section({ anchor: 'funds', template: 'facts', title: ko('후원금은 이렇게 쓰입니다'), items: [1, 2, 3].map((i) => ({ title: ko(`[한 쪽 쓰임 ${i}]`), body: ko(`[한 쪽 쓰임 ${i} 설명]`) })) }),
+        { ...news(ko('소식·기도 제목'), 3, 'list'), anchor: 'news' },
+        section({ anchor: 'contact', template: 'cta', title: ko('후원 문의'), body: ko('[한 쪽 후원 문의]') }),
+      ], { site: contact({ label: '후원하기', href: '/#give' }) }),
+    ],
+    slots: [
+      ...commonSlots(),
+      slot('mission', 'home', ['blocks', 0, 'title'], 'text', '사명 한 문장', '사명 선언', ['사명', '비전', 'mission', 'vision']),
+      slot('ways', 'home', ['blocks', 3, 'items'], 'list', '함께하는 방법', '후원·봉사·기도', ['후원', '기부', '봉사', 'donate', 'give', 'volunteer']),
+      slot('use-of-funds', 'home', ['blocks', 4, 'items'], 'list', '후원금 쓰임', '항목과 비율', ['재정', '예산', '사용', 'funds', 'budget']),
+    ],
+  },
+  {
+    key: 'guide', version: 3, name: '배움 안내형', theme: 'ivory', langs: ['ko'],
+    nav: 'side', first: 'magazine', contents: ['story', 'project'],
+    summary: '교육과정·학년 단계·수업·학교생활을 옆 메뉴로 깊이 안내하는 책자 같은 홈페이지입니다.',
+    fits: ['과정이 여러 갈래인 중·고등 대안학교', '수업을 자세히 알리고 싶은 학교'], firstScreen: '글 | 사진 반반 · 과정 카드 · 소식',
+    mustHave: ['교육과정 개요', '학년(단계)별 과정', '평가·기록 방식', '오시는 길'],
+    pages: [
+      page('home', 0, ko('[학교 이름]'), [
+        section({ template: 'banner', variant: 'editorial', title: ko('[배움 안내 첫 문장]'), body: ko('[배움 안내 소개]'), button: { label: ko('교육과정 보기'), href: '/p/curriculum' } }),
+        section({ template: 'cards', eyebrow: ko('배움의 길'), title: ko('[배움 안내 과정 제목]'), items: [
+          { title: ko('교육과정'), body: ko('[배움 바로가기 1]'), href: '/p/curriculum' },
+          { title: ko('학교생활'), body: ko('[배움 바로가기 2]'), href: '/p/life' },
+          { title: ko('학교 소개'), body: ko('[배움 바로가기 3]'), href: '/p/about' }] }),
+        news(ko('소식'), 3),
+      ], { site: contact({ label: '입학 문의', href: '/p/about#way' }) }),
+      page('curriculum', 1, ko('교육과정'), [
+        section({ template: 'text', title: ko('[배움 과정 개요 제목]'), body: ko('[배움 과정 개요]') }),
+        section({ anchor: 'stages', template: 'cards', variant: 'stages', title: ko('학년 단계'), items: [1, 2, 3].map((i) => ({ title: ko(`[배움 단계 ${i}]`), body: ko(`[배움 단계 ${i} 설명]`) })) }),
+        section({ anchor: 'subjects', template: 'cards', variant: 'rows', title: ko('수업 묶음'), items: [1, 2, 3, 4].map((i) => ({ title: ko(`[배움 수업 ${i}]`), body: ko(`[배움 수업 ${i} 설명]`) })) }),
+        section({ anchor: 'assessment', template: 'text', title: ko('평가와 기록'), body: ko('[배움 평가 안내]') }),
+      ]),
+      page('life', 2, ko('학교생활'), [
+        section({ anchor: 'day', template: 'steps', variant: 'daybook', title: ko('하루 일과'), items: [1, 2, 3, 4].map((i) => ({ title: ko(`[배움 시간 ${i}]`), body: ko(`[배움 활동 ${i}]`) })) }),
+        section({ anchor: 'clubs', template: 'cards', title: ko('동아리와 모임'), items: [1, 2, 3].map((i) => ({ title: ko(`[배움 동아리 ${i}]`), body: ko(`[배움 동아리 ${i} 설명]`) })) }),
+      ]),
+      page('about', 3, ko('학교 소개'), [
+        section({ anchor: 'philosophy', template: 'facts', title: ko('교육철학'), items: [1, 2, 3].map((i) => ({ title: ko(`[배움 철학 ${i}]`), body: ko(`[배움 철학 ${i} 설명]`) })) }),
+        section({ anchor: 'way', template: 'text', title: ko('오시는 길'), body: ko('[배움 오시는 길]') }),
+      ]),
+    ],
+    slots: [
+      ...commonSlots(),
+      slot('overview', 'curriculum', ['blocks', 0, 'body'], 'text', '교육과정 개요', '과정 전체를 두세 문장으로', ['교육과정', '커리큘럼', 'curriculum']),
+      slot('stages', 'curriculum', ['blocks', 1, 'items'], 'list', '학년 단계', '단계 이름과 설명', ['학년', '과정', '단계', 'grade', 'stage']),
+      slot('subjects', 'curriculum', ['blocks', 2, 'items'], 'list', '수업 묶음', '수업·과목 묶음', ['수업', '과목', '교과', 'subjects', 'courses']),
+      slot('day', 'life', ['blocks', 0, 'items'], 'list', '하루 일과', '시간과 활동', ['일과', '하루', '시간표', 'daily', 'schedule']),
+    ],
+  },
 ];
+
+// 135차: 여러 쪽 템플릿은 메뉴 주소가 있는 구역을 하위 쪽으로 나눈다(site-template-split.ts). 한 쪽 구조(nav 'onepage')는 구역 차례를 그대로 쓴다(138차)
+// 136차(ADR 0052): 메뉴 구조가 위 메뉴(top)가 아니면 홈의 사이트 정보에 적어 둔다(학교가 설정에서 바꿀 수 있다)
+const withLayout = (t: SiteTemplate): SiteTemplate => (t.nav === 'top' ? t : {
+  ...t, pages: t.pages.map((p) => (p.key === 'home' ? { ...p, content: { ...p.content, site: { ...p.content.site, layout: t.nav as 'side' | 'onepage' } } } : p)) });
+export const SITE_TEMPLATES: SiteTemplate[] = RAW_TEMPLATES.map(withLayout).map((t) => {
+  if (t.nav === 'onepage') return t;
+  // 142차: 핵심 하위 쪽에 더할 구역(원본 쪽 끝에 붙임, site-template-extras.ts)
+  const source = withExtras(t.key, t.pages);
+  const { pages, moves } = splitSubmenuPages(source);
+  const slots = t.slots.map((sl) => { const [page, path] = movePath(moves, sl.page, sl.path); return { ...sl, page, path }; });
+  return { ...t, pages, slots, source };
+});
 
 export function templateByKey(key: string) {
   const t = SITE_TEMPLATES.find((x) => x.key === key);
@@ -478,20 +645,57 @@ export async function applyTemplate(db: Db, schoolId: string, key: string, opts:
   const existing = new Set((await listEntries(db, schoolId)).filter((e) => e.kind === 'page').map((e) => e.key));
   const created: { key: string; id: string }[] = [];
   const skipped: string[] = [];
+  // 135차(Codex 검토): 학교에 이미 있는 상위 쪽이 새 하위 쪽을 받을 수 없으면 그 아래 하위 쪽은 만들지 않는다.
+  //  - 최신 판이나 공개 판이 아직 구역 하위 메뉴(메뉴 주소)를 쓰면: 공개 뒤 같은 하위 메뉴가 두 번(구역·쪽) 보인다
+  //  - 그 쪽이 이미 다른 쪽의 하위면: 메뉴는 한 단계뿐이라 새 하위 쪽이 엉뚱한 상위 메뉴로 올라온다
+  //  - 그 쪽이 보관돼 있으면: 공개 화면에 상위 쪽이 없어 새 하위 쪽이 상위 메뉴로 올라온다(되살린 뒤 다시 적용)
+  // 학교가 상위 쪽을 새 구조로 옮기고 공개한 뒤 다시 적용하면 만들어진다
+  const sourceKeys = new Set((t.source ?? t.pages).map((p) => p.key));
+  const oldStyle = new Set<string>();
+  for (const parent of new Set(t.pages.filter((p) => !sourceKeys.has(p.key)).map((p) => p.content.menu?.parent).filter((k): k is string => !!k && existing.has(k)))) {
+    const { rows: [r] } = await db.query<{ blocked: boolean }>(
+      `with e as (select id, archived_at from public.site_entries where school_id = $1 and kind = 'page' and key = $2),
+       v as (
+         (select x.content from public.site_entry_versions x join e on x.entry_id = e.id order by x.version desc limit 1)
+         union all
+         (select lv.content from e join lateral (select version_id from public.site_publications p where p.entry_id = e.id order by p.id desc limit 1) p on true
+            join public.site_entry_versions lv on lv.id = p.version_id))
+       select coalesce(bool_or(coalesce(v.content -> 'menu' ->> 'parent', '') <> ''
+         or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(v.content -> 'blocks') = 'array' then v.content -> 'blocks' else '[]'::jsonb end) b
+                    where coalesce(b ->> 'anchor', '') <> '')), false)
+         or exists (select 1 from e where archived_at is not null) as blocked from v`, [schoolId, parent]);
+    if (r?.blocked) oldStyle.add(parent);
+  }
   for (const p of t.pages) {
     if (existing.has(p.key)) { skipped.push(p.key); continue; }
+    if (!sourceKeys.has(p.key) && oldStyle.has(p.content.menu?.parent ?? '')) { skipped.push(p.key); continue; }
     const { id } = (await createEntry(db, schoolId, { kind: 'page', key: p.key, sort: p.sort, content: validateContent(p.content), note: `템플릿 ${t.name} v${t.version}` }))!;
     created.push({ key: p.key, id });
     // 66차: 어느 템플릿에서 왔는지 남긴다(자동 배치가 빈 칸 목록을 찾는 데 씀)
     await db.query(`update public.site_entries set meta = meta || $3 where id = $1 and school_id = $2`, [id, schoolId, JSON.stringify({ template: `${t.key}@${t.version}` })]);
   }
   let design: 'applied' | 'no-settings' | 'kept' = 'kept';
+  let layout: 'applied' | 'kept' = 'kept';
   if (opts.design) {
     const r = await db.query(`update public.site_settings set theme = $2, updated_at = now() where school_id = $1`, [schoolId, t.theme]);
     design = r.rowCount ? 'applied' : 'no-settings';
+    // 136차(ADR 0052, Codex 검토): '디자인도 바꾸기'를 고르면 메뉴 구조도 템플릿 것으로 바꾼다. 홈이 이미 있으면
+    // 홈 쪽에 메뉴 구조만 바꾼 새 시안 판을 쌓는다(다른 칸은 그대로, 공개는 사람이 한다). 새로 만든 홈은 이미 템플릿 값이다
+    const home = (await listEntries(db, schoolId)).find((e) => e.kind === 'page' && e.key === 'home' && !created.some((c) => c.key === 'home'));
+    if (home) {
+      const { versions } = await getEntry(db, schoolId, home.id);
+      const cur = versions[0]?.content as Content | undefined;
+      const want = t.nav === 'top' ? undefined : t.nav;
+      if (cur && (cur.site?.layout ?? undefined) !== want) {
+        const site = { ...(cur.site ?? {}), layout: want as 'side' | 'onepage' | undefined };
+        if (!want) delete site.layout;
+        await saveVersion(db, schoolId, home.id, { content: { ...cur, site }, base_version: versions[0].version, note: `템플릿 ${t.name} v${t.version}: 메뉴 구조` });
+        layout = 'applied';
+      }
+    }
   }
-  await db.query(`select app.log_access($1, 'site.template_apply', $2)`, [schoolId, JSON.stringify({ template: t.key, version: t.version, created: created.map((c) => c.key), skipped, design })]);
-  return { template: t.key, version: t.version, theme: t.theme, created, skipped, design };
+  await db.query(`select app.log_access($1, 'site.template_apply', $2)`, [schoolId, JSON.stringify({ template: t.key, version: t.version, created: created.map((c) => c.key), skipped, design, layout })]);
+  return { template: t.key, version: t.version, theme: t.theme, created, skipped, design, layout };
 }
 
 // ── 66차: 학교 자료로 빈 칸 채우기 ─────────────────────────
@@ -564,6 +768,11 @@ const SIGNALS: Record<string, string[]> = {
   international: ['international', 'ib ', 'curriculum', 'boarding', '국제', 'โรงเรียน', 'นานาชาติ'],
   kinder: ['유치원', '어린이집', '원아', '만 3세', '만 4세', '만 5세', '놀이', '등원', 'kindergarten', 'preschool', 'nursery'],
   single: [],
+  // 138차: 새 구조 템플릿은 구조(바로가기·한 쪽) 낱말로 알아본다. 내용이 같은 기존 템플릿보다 앞서지 않게 낱말을 적게 둔다
+  portal: ['바로가기', '자주 찾는', 'quick links'],
+  'kinder-one': [],
+  'mission-one': [],
+  guide: ['교육과정', '커리큘럼', '수업 안내'],
 };
 export type TemplateFit = { key: string; name: string; score: number; filled: number; reasons: string[] };
 export function recommendTemplates(docs: { name: string; text: string }[], filledByKey: Record<string, number>): TemplateFit[] {

@@ -413,6 +413,14 @@ try {
     assert.match(tasks, /문서 2건 발행/);
     assert.equal(await a.getAttribute('aside a[href="/home"]', 'aria-current'), 'page');
     await shot(a, '25-home.png');
+    // 141차: 메뉴를 펼쳐도 아이콘 자리(가로·세로)가 그대로여야 한다(선생님 "원래 아이콘 위치와 확장 시 위치가 달라진다")
+    const iconSpots = () => a.$$eval('.sidebar .nav-item svg', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.left)}:${Math.round(r.top)}`; }));
+    await a.mouse.move(1000, 450); await a.waitForTimeout(400);
+    const folded = await iconSpots();
+    await a.mouse.move(30, 300); await a.waitForTimeout(600);
+    assert.ok(await a.$eval('.sidebar', (e) => e.getBoundingClientRect().width > 150), '메뉴가 펼쳐져야 한다');
+    assert.deepEqual(await iconSpots(), folded, '펼친 메뉴의 아이콘 자리가 접힌 메뉴와 같아야 한다');
+    await a.mouse.move(1000, 450);
     await a.click('aside a[href="/review"]');
     await a.mouse.move(1000, 450); // 120차 펼침 메뉴: 마우스가 메뉴 위에 남으면 메뉴가 펼쳐져 본문 왼쪽을 덮는다(사람처럼 본문으로 옮김)
     await a.waitForURL(/\/review$/);
@@ -818,7 +826,7 @@ try {
     // 88차: 표시를 넘겨받은 뒤 주소의 saved=1은 지워진다(새로 고침하면 표시가 다시 나오지 않음)
     await h.waitForFunction(() => !location.search.includes('saved='));
     // 쪽 만들고 공개
-    await h.click('.triage-box:has-text("쪽")');
+    await h.click('[data-testid=site-tabs] a:has-text("쪽")');
     await h.click('[data-testid=new-entry]');
     await h.fill('.site-new input >> nth=0', '학교 소개');
     await h.fill('.site-new input >> nth=1', 'hello'); // 50차: 가져오기 묶음에 없는 주소(사람이 만든 about 은 가져오기가 빈 칸만 채우므로)
@@ -835,7 +843,7 @@ try {
     await h.waitForSelector('[data-testid=entry-editor] [role=status]:has-text("새 판으로 저장")');
     await shot(h, '27-site-admin.png');
     // 성품 동화 시안 (공개 전)
-    await h.click('.triage-box:has-text("성품 동화")');
+    await h.click('[data-testid=site-tabs] a:has-text("성품 동화")');
     await h.click('[data-testid=new-entry]');
     await h.fill('.site-new input >> nth=0', '비 온 뒤의 약속');
     await h.fill('.site-new input >> nth=1', 'after-rain');
@@ -1026,9 +1034,13 @@ try {
     const ctxH = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
     const h = await ctxH.newPage();
     await login(h, 'admin-a@school-a.test', 'demo-pass-a');
-    await h.goto(`${BASE}/site?box=settings`);
+    await h.goto(`${BASE}/site?box=ai`);
     // 36차: AI 작업 공간 — 종류(동화) × 항목(after-rain) × 권한(기본: 읽기·파일 올리기·시안 저장), 에이전트 Codex
     assert.match(await h.textContent('[data-testid=agent-tokens] h2'), /AI 작업 공간/);
+    // 155차: 기본 범위는 홈페이지 전체(쪽·소식·동화 + 만들기·고치기·보관·공개). 이 단계는 좁힌 토큰을 시험하므로 동화·읽기·올리기·고치기만 남긴다
+    for (const k of ['쪽', '소식']) await h.uncheck(`[data-testid=agent-token-kinds] label:text-is("${k}") input`);
+    for (const p of ['만들기', '보관']) await h.uncheck(`[data-testid=agent-token-perms] label:text-is("${p}") input`);
+    await h.uncheck('[data-testid=agent-token-perms] label:has-text("지시하면") input');
     await h.check('[data-testid=agent-token-keys] label:has-text("/after-rain") input');
     await h.click('[data-testid=agent-token-issue]');
     const token = (await h.textContent('[data-testid=agent-token-value]')).trim();
@@ -1042,6 +1054,14 @@ try {
     assert.match(connect, /after-rain → .*\/s\/dreamy-a\/stories\/after-rain/);
     assert.match(connect, /Claude Code 클라우드/);
     assert.match(connect, /base_version/);
+    // 152차: '환경에 따로'를 고르면 연결 글에 토큰이 없고, 넣는 곳(네트워크 비밀값) 안내가 보인다. 다시 '함께'로 돌린다
+    await h.check('[data-testid=agent-connect-delivery] input[type=radio] >> nth=0');
+    const envText = await h.inputValue('[data-testid=agent-connect-text]');
+    assert.doesNotMatch(envText, /agt_/);
+    assert.match(envText, /네트워크 비밀값/);
+    await h.locator('[data-testid=agent-connect-env-steps]').waitFor();
+    await h.check('[data-testid=agent-connect-delivery] input[type=radio] >> nth=1');
+    assert.equal(await h.inputValue('[data-testid=agent-connect-text]'), connect);
     // 83차: 세션마다 발급 안내가 보이고, 작업자·세션 이름을 넣으면 연결 글에 들어간다(사용 기록에 남김)
     await h.locator('[data-testid=agent-token-session-guide]').waitFor();
     assert.match(connect, /x-agent-session/);
@@ -1114,7 +1134,7 @@ try {
     assert.equal(res.headers.get('content-type'), 'application/pdf');
     await shot(v, '34-story-download.png');
     // 폐기하면 바로 막힌다
-    await h.goto(`${BASE}/site?box=settings`);
+    await h.goto(`${BASE}/site?box=ai`);
     await h.click('[data-testid=agent-token-list] button:text-is("폐기")');
     await h.waitForSelector('[data-testid=agent-token-list] .badge:has-text("폐기")');
     assert.equal((await call('/api/agent/me')).status, 401);
@@ -1179,7 +1199,7 @@ try {
     const ctxH = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
     const h = await ctxH.newPage();
     await login(h, 'admin-a@school-a.test', 'demo-pass-a');
-    await h.goto(`${BASE}/site?box=settings`);
+    await h.goto(`${BASE}/site?box=ai`);
     await h.selectOption('[data-testid=agent-token-days]', 'none');
     await h.waitForSelector('[data-testid=agent-token-long-warning]');
     await h.check('[data-testid=agent-token-perms] label:has-text("만들기") input');
@@ -1241,7 +1261,7 @@ try {
     const ctxH = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const h = await ctxH.newPage();
     await login(h, 'admin-a@school-a.test', 'demo-pass-a');
-    await h.goto(`${BASE}/site?box=settings`);
+    await h.goto(`${BASE}/site?box=ai`);
     await h.check('[data-testid=agent-token-perms] label:has-text("만들기") input');
     await h.check('[data-testid=agent-token-perms] label:has-text("공개") input');
     await h.waitForSelector('[data-testid=agent-token-publish-note]');
@@ -1256,7 +1276,7 @@ try {
     await v.waitForSelector('[data-testid=storybook]');
     assert.match(await v.textContent('.storybook-text'), /별이 빛나요/);
     // 관리 화면에도 공개 중으로, 활동 기록에 '공개'
-    await h.goto(`${BASE}/site?box=settings`);
+    await h.goto(`${BASE}/site?box=ai`);
     assert.match(await h.textContent('[data-testid=agent-token-list]'), /star-promise 1판 공개/);
     assert.equal(await call('/api/agent/entries/story/star-promise/unpublish', {}), 200);
     assert.equal((await v.goto(`${BASE}/s/dreamy-a/stories/star-promise`)).status(), 404);
@@ -1457,6 +1477,29 @@ try {
     await ctx.close();
   });
 
+  await step('홈페이지 화면 편집 바로가기: 홈페이지 메뉴 맨 위 단추 · 전체 관리 학교 목록', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const h = await ctx.newPage();
+    await login(h, 'admin-a@school-a.test', 'demo-pass-a');
+    await h.goto(`${BASE}/site?box=news`);
+    await h.click('[data-testid=site-home-live-edit]');
+    await h.waitForURL(/\/site\/edit\/[0-9a-f-]{36}$/);
+    assert.match(await h.inputValue('[data-testid=le-switch]'), /^[0-9a-f-]{36}$/);
+    assert.match(await h.locator('[data-testid=le-switch] option:checked').textContent(), /\/home/);
+    await ctx.close();
+    const ctxP = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await ctxP.newPage();
+    await p.goto(`${BASE}/login`);
+    await p.fill('input[name=email]', 'platform@example.test');
+    await p.fill('input[name=password]', 'demo-pass-p');
+    await p.click('button[type=submit]');
+    await p.waitForURL(/\/admin$/);
+    await p.locator('[data-testid=school-table] tr', { hasText: '드리미 예시학교' }).locator('[data-testid=admin-site-edit]').click();
+    await p.waitForURL(/\/site\/edit\/[0-9a-f-]{36}$/);
+    assert.match(await p.textContent('[data-testid=school-name]'), /드리미 예시학교/);
+    await ctxP.close();
+  });
+
   await step('49차: 공개 화면 관리 막대(관리자에게만) · 소식 쓰기 · 개선 요청 · 편집 화면 바로가기', async () => {
     const anon = await (await browser.newContext()).newPage();
     await anon.goto(`${BASE}/s/dreamy-a/p/about`);
@@ -1587,7 +1630,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1 });
     const h = await ctx.newPage();
     await login(h, 'admin-a@school-a.test', 'demo-pass-a');
-    await h.goto(`${BASE}/site?box=settings`);
+    await h.goto(`${BASE}/site?box=ai`);
     for (const k of ['성품 동화', '쪽', '소식']) {
       const box = h.locator(`[data-testid=agent-token-kinds] label:text-is("${k}") input`);
       if (await box.count() && await box.isChecked()) await box.uncheck();
@@ -1624,6 +1667,27 @@ try {
     await h.click('[data-testid=pkg-on-e2e_pack]');
     await h.waitForSelector('[data-testid=pkg-off-e2e_pack]');
     assert.match(await h.textContent('[data-testid=pkg-e2e_pack]'), /켜짐 · 1판/);
+    // 153차: 학사 꾸러미 화면에도 AI 작업 공간(꾸러미 종류만)이 있다 — 학사만 쓰는 학교도 여기서 토큰을 준다
+    await h.locator('[data-testid=pkg-agent-tokens] [data-testid=agent-tokens]').waitFor();
+    assert.doesNotMatch(await h.textContent('[data-testid=pkg-agent-tokens] form'), /동화|소식/);
+    await ctx.close();
+  });
+  await step('157차: 학교 앱 — AI 연결 통합 발급(전체 = 홈페이지 + 학사, 앱별로 좁히기)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const h = await ctx.newPage();
+    await login(h, 'admin-a@school-a.test', 'demo-pass-a');
+    await h.goto(`${BASE}/apps`);
+    await h.locator('[data-testid=agent-token-preset]').waitFor();
+    assert.equal(await h.isChecked('[data-testid=agent-token-preset] label:has-text("전체") input'), true);
+    for (const k of ['쪽', '소식', '학사 꾸러미']) assert.equal(await h.isChecked(`[data-testid=agent-token-kinds] label:text-is("${k}") input`), true, k);
+    for (const p of ['만들기', '보관']) assert.equal(await h.isChecked(`[data-testid=agent-token-perms] label:text-is("${p}") input`), true, p);
+    await h.click('[data-testid=agent-token-issue]');
+    assert.match((await h.textContent('[data-testid=agent-token-value]')).trim(), /^agt_[0-9a-f]{64}$/);
+    assert.match(await h.inputValue('[data-testid=agent-connect-text]'), /\/api\/agent\/definitions/);
+    // 홈페이지만으로 좁히면 학사 꾸러미가 빠진다
+    await h.check('[data-testid=agent-token-preset] label:text-is("홈페이지") input');
+    assert.equal(await h.isChecked('[data-testid=agent-token-kinds] label:text-is("학사 꾸러미") input'), false);
+    assert.equal(await h.isChecked('[data-testid=agent-token-kinds] label:text-is("쪽") input'), true);
     await ctx.close();
   });
   await step('62차 F6: 학생 열람 계정 — 관리자가 설정에서 만들기 → 학생 로그인은 /my(내 기록)로, 교직원 화면은 못 봄 → 관리자가 끝내기', async () => {
@@ -1736,9 +1800,21 @@ try {
     await h.goto(`${BASE}/site`);
     await h.click('[data-testid=site-templates-link]');
     await h.waitForURL(/\/site\/templates$/);
-    assert.equal(await h.locator('[data-testid=template-grid] article').count(), 8);
-    assert.equal(await h.locator('[data-testid=template-grid] article .template-thumb img').count(), 8);
+    assert.equal(await h.locator('[data-testid=template-grid] article').count(), 12);
+    assert.equal(await h.locator('[data-testid=template-grid] article .template-thumb img').count(), 12);
     assert.equal((await h.request.get(`${BASE}/site-templates/story.jpg`)).status(), 200);
+    // 138차 후속: 거르기는 쪽을 다시 부르지 않고 화면 안에서 바로 걸러진다(화면 상태 유지, 주소는 바뀜)
+    await h.evaluate(() => { window.__noReload = true; });
+    await h.click('[data-facet="nav:onepage"]');
+    await h.waitForURL(/\/site\/templates\?nav=onepage$/);
+    assert.equal(await h.locator('[data-testid=template-grid] article').count(), 3);
+    await h.click('[data-facet="content:kinder"]');
+    await h.waitForURL(/nav=onepage&content=kinder$/);
+    assert.equal(await h.locator('[data-testid=template-grid] article').count(), 1);
+    assert.equal(await h.evaluate(() => window.__noReload === true), true);
+    await h.goto(`${BASE}/site/templates?first=tiles`); // 주소로 바로 열어도 같은 거르기(서버가 먼저 그림)
+    assert.equal(await h.locator('[data-testid=template-grid] article').count(), 1);
+    await h.goto(`${BASE}/site/templates`);
     // 89차(ADR 0034): 미리보기는 관리 화면 밖 전체 화면 — 디자인(테마)·메뉴 그대로, 쪽을 넘겨 본다
     await h.click('[data-testid=template-live-project]');
     await h.waitForURL(/\/templates\/project/);
@@ -1777,7 +1853,7 @@ try {
     await h.getByRole('link', { name: '소식 목록', exact: true }).click();
     await h.waitForURL(/news=all/);
     assert.equal(await h.locator('.lb-board li').count(), 3);
-    await h.goto(`${BASE}/templates/kinder?page=admission`);
+    await h.goto(`${BASE}/templates/kinder?page=admission-apply`); // 135차: 방문·상담 신청은 '입학 안내' 아래 하위 쪽
     await h.locator('[data-testid=site-inquiry] input[name=name]').fill('가상 방문자');
     await h.locator('[data-testid=site-inquiry] input[name=contact]').fill('visitor@example.org');
     await h.locator('[data-testid=site-inquiry] input[name=consent]').check();
@@ -1804,7 +1880,7 @@ try {
     await h.click('[data-testid=template-apply]');
     await h.locator('[role=status]', { hasText: '시안 쪽' }).waitFor();
     await h.goto(`${BASE}/site?box=page`);
-    const list = await h.textContent('.triage-list');
+    const list = await h.textContent('.site-hub-list');
     assert.match(list, /교육철학/);
     assert.match(list, /공동체/);
     // #143: both new filter layouts must expose editable categories after template application.
@@ -1813,7 +1889,8 @@ try {
     await h.locator('[role=status]', { hasText: '시안 쪽' }).waitFor();
     for (const title of ['프로젝트', '학생 작품']) {
       await h.goto(`${BASE}/site?box=page`);
-      await h.locator('.triage-list a').filter({ hasText: new RegExp(title) }).first().click();
+      // 135차: '왜 프로젝트로 배우나요' 같은 하위 쪽 제목도 '프로젝트'를 포함하므로 제목 칸이 정확히 같은 항목을 고른다
+      await h.locator('.site-hub-list a').filter({ has: h.locator('.triage-item-title', { hasText: new RegExp(`^${title}$`) }) }).first().click();
       const category = h.getByLabel('1. 분류(거르기 단추) 한국어', { exact: true });
       await category.fill('학교 생태 탐구');
       await h.getByRole('button', { name: '새 판으로 저장', exact: true }).click();
@@ -1830,7 +1907,7 @@ try {
       body: JSON.stringify({ kind: 'page', key: 'e2e-events', content: { title: { ko: 'E2E 행사 쪽' }, blocks: [{ type: 'section', template: 'cards', variant: 'events', items: [{ title: { ko: '학교 여는 날' }, tag: { ko: '[날짜]' } }] }] } }) })).json()));
     assert.ok(ev.id, '행사 쪽 시안');
     await h.goto(`${BASE}/site?box=page`);
-    await h.locator('.triage-list a').filter({ hasText: 'E2E 행사 쪽' }).first().click();
+    await h.locator('.site-hub-list a').filter({ hasText: 'E2E 행사 쪽' }).first().click();
     const date = h.getByLabel('1. 날짜(행사 배지) 한국어', { exact: true });
     assert.equal(await date.inputValue(), '[날짜]');
     await date.fill('5.12');
@@ -1855,7 +1932,8 @@ try {
     await panel.locator('[data-testid=autofill-apply]').click();
     await panel.locator('[role=status]', { hasText: '칸을 채워 새 시안 판' }).waitFor();
     await h.goto(`${BASE}/site?box=page`);
-    await h.click('.triage-list a:has-text("교육철학")');
+    // 135차: '소중히 여기는 것'은 '교육철학' 아래 하위 쪽이다
+    await h.click('.site-hub-list a:has-text("우리가 소중히 여기는 것")');
     await h.locator('text=자료로 빈 칸 채움').first().waitFor();
     await ctx.close();
   });
@@ -1869,15 +1947,16 @@ try {
     await h.waitForSelector('[data-testid=site-settings] [role=status]:has-text("저장했습니다")');
     // 유치원형 시작(없는 쪽만 시안) → 입학 쪽 공개(같은 출처 API, 사람 관리자 권한)
     const applied = await h.evaluate(async () => (await fetch('/api/site/templates', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: 'kinder' }) })).json());
-    // 107차: 앞 단계(65차)의 이야기형에도 입학 쪽(신청 칸 포함)이 있어 유치원형은 건너뛸 수 있다 → 이미 있는 입학 쪽을 쓴다
-    const adm = applied.created.find((c) => c.key === 'admission')
-      ?? (await h.evaluate(async () => (await (await fetch('/api/site/entries')).json()))).find((e) => e.kind === 'page' && e.key === 'admission');
+    // 107차: 앞 단계(65차)의 이야기형에도 신청 칸 쪽이 있어 유치원형은 건너뛸 수 있다 → 이미 있는 쪽을 쓴다
+    // 135차: 신청 칸은 '입학 안내' 아래 하위 쪽(admission-apply)이다
+    const adm = applied.created.find((c) => c.key === 'admission-apply')
+      ?? (await h.evaluate(async () => (await (await fetch('/api/site/entries')).json()))).find((e) => e.kind === 'page' && e.key === 'admission-apply');
     assert.ok(adm, '입학 쪽 시안');
     assert.equal(await h.evaluate(async (id) => (await fetch(`/api/site/entries/${id}/publish`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"photo_consent":true}' })).status, adm.id), 200);
     // 방문자(로그인 없음)
     const vctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const v = await vctx.newPage();
-    await v.goto(`${BASE}/s/dreamy-a/p/admission`);
+    await v.goto(`${BASE}/s/dreamy-a/p/admission-apply`);
     const form = v.locator('[data-testid=site-inquiry]');
     await form.waitFor();
     await form.locator('input[name=name]').fill('합성 보호자');
@@ -1893,7 +1972,7 @@ try {
     await vctx.close();
     // 관리자 목록
     await h.goto(`${BASE}/site`);
-    assert.match(await h.textContent('[data-testid=site-inquiries-link]'), /새 1건/);
+    assert.equal(await h.textContent('[data-testid=site-inquiries-link] .count'), '1'); // 155차: 탭의 새 신청 수
     await h.click('[data-testid=site-inquiries-link]');
     await h.locator('[data-testid=inquiries]').waitFor();
     assert.match(await h.textContent('[data-testid=inquiries]'), /e2e-parent@example.org/);
@@ -1902,11 +1981,16 @@ try {
     await shot(h, '91-inquiries-admin.png');
     await ctx.close();
   });
-  await step('87차: 주소만 넣고 새 디자인으로 옮기기 — 둘러보기 위 패널, 내부 주소는 서버가 거부해 화면에 알린다', async () => {
+  await step('87차: 주소만 넣고 새 디자인으로 옮기기 — 둘째 탭(138차 후속), 내부 주소는 서버가 거부해 화면에 알린다', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const h = await ctx.newPage();
     await login(h, 'admin-a@school-a.test', 'demo-pass-a');
     await h.goto(`${BASE}/site/templates`);
+    // 138차 후속: 템플릿이 첫 탭, 가져오기는 둘째 탭(누르면 쪽을 다시 부르지 않고 주소만 ?tab=import)
+    assert.equal(await h.getAttribute('[data-testid=picker-tab-templates]', 'aria-selected'), 'true');
+    assert.equal(await h.locator('[data-testid=migrate-start]').isVisible(), false);
+    await h.click('[data-testid=picker-tab-import]');
+    await h.waitForURL(/\?tab=import$/);
     const panel = h.locator('[data-testid=migrate-start]');
     await panel.waitFor();
     await panel.locator('[data-testid=migrate-start-url]').fill(`${BASE}/`);
@@ -2226,6 +2310,46 @@ try {
     await ctxA.close();
   });
 
+  await step('138차 후속: 휴대폰 공개 홈페이지 — 아래로 내리면 메뉴 단추가 위에 떠서 열 수 있고, 맨 위로 오면 제자리', async () => {
+    const { devices } = require('playwright');
+    const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/demo/story?page=philosophy`, { waitUntil: 'networkidle' });
+    const btn = p.locator('.site-header > .site-menu > summary');
+    const top = () => btn.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    assert.equal(await p.locator('.site-header[data-away]').count(), 0);
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await p.locator('.site-header[data-away]').waitFor({ state: 'attached' });
+    const t = await top();
+    assert.ok(t >= 0 && t < 40, `떠 있는 메뉴 단추가 화면 위에 보여야 함(${t})`);
+    await btn.click();
+    await p.locator('.site-header > .site-menu nav').waitFor();
+    assert.ok(await p.locator('.site-header > .site-menu nav').isVisible());
+    await btn.click();
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForFunction(() => !document.querySelector('.site-header')?.hasAttribute('data-away'));
+    // 교직원 막대(위에 붙어 따라옴)가 있으면 단추는 막대 아래에 뜬다 — 미리보기에는 막대가 없어 같은 모양의 막대를 넣어 본다
+    await p.evaluate(() => {
+      const bar = document.createElement('nav'); bar.className = 'site-admin-bar'; bar.dataset.stickyTop = ''; bar.textContent = '학교 관리자 · 이 화면 편집 · 소식 쓰기 · 홈페이지 관리 · 개선 요청';
+      document.querySelector('.site').prepend(bar);
+    });
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await p.locator('.site-header[data-away]').waitFor({ state: 'attached' });
+    const [barBottom, btnTop] = await p.evaluate(() => [document.querySelector('.site-admin-bar').getBoundingClientRect().bottom, document.querySelector('.site-header > .site-menu > summary').getBoundingClientRect().top]);
+    assert.ok(btnTop >= barBottom, `메뉴 단추(${btnTop})가 교직원 막대(${barBottom}) 아래에 있어야 함`);
+    // 템플릿 미리보기(로그인한 사람, 위에 미리보기 막대)에서도 단추가 막대를 덮지 않는다
+    await login(p, 'admin-a@school-a.test', 'demo-pass-a');
+    await p.goto(`${BASE}/templates/story?page=philosophy`, { waitUntil: 'networkidle' });
+    await p.locator('.template-live-bar').waitFor();
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await p.locator('.site-header[data-away]').waitFor({ state: 'attached' });
+    const [liveBottom, btnTop2] = await p.evaluate(() => [document.querySelector('.template-live-bar').getBoundingClientRect().bottom, document.querySelector('.site-header > .site-menu > summary').getBoundingClientRect().top]);
+    assert.ok(btnTop2 >= liveBottom, `미리보기: 메뉴 단추(${btnTop2})가 미리보기 막대(${liveBottom}) 아래에 있어야 함`);
+    // 막대가 창 크기 변화 없이 높아져도(안내 줄이 붙는 경우) 단추가 따라 내려간다
+    await p.evaluate(() => { const n = document.createElement('p'); n.textContent = '저장했습니다'; n.style.padding = '24px 0'; document.querySelector('.template-live-bar').append(n); });
+    await p.waitForFunction(() => document.querySelector('.site-header > .site-menu > summary').getBoundingClientRect().top >= document.querySelector('.template-live-bar').getBoundingClientRect().bottom);
+    await ctx.close();
+  });
   await step('접근성(axe): 앱·시안(/preview/*) 화면 모두 심각도 serious 이상 위반 0건', async () => {
     const line = (f) => `  [${f.impact}] ${f.page} (${f.path}) ${f.id}: ${f.help} · ${f.count}곳 · ${f.targets.join(' | ')}`;
     if (axeFindings.length) console.error(axeFindings.map(line).join('\n'));

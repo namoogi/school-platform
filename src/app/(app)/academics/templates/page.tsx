@@ -123,9 +123,9 @@ export default async function TemplatesPage() {
             <li>{t('tplAi.step3')}</li>
           </ol>
           <TemplateAiGuide summary={copy} schoolName={school.name} />
-          {/* 토큰 발급은 /site 의 설정 칸에만 있다(box=settings 일 때만 불러옴). 홈페이지 기능이 꺼진 학교는 /site 가 잠김 화면이다(Codex 220번 PR 검토) */}
+          {/* 토큰 발급은 /site 의 AI 연결 탭에만 있다(box=ai 일 때만 불러옴, 155차). 홈페이지 기능이 꺼진 학교는 /site 가 잠김 화면이다(Codex 220번 PR 검토) */}
           <p className="fine">{school.modules.includes('homepage')
-            ? <Link href="/site?box=settings#agent-tokens">{t('tplAi.tokenLink')}</Link>
+            ? <Link href="/site?box=ai#agent-tokens">{t('tplAi.tokenLink')}</Link>
             : t('tplAi.tokenNoHomepage')}</p>
         </section>
       )}

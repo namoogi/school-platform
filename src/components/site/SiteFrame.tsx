@@ -5,11 +5,13 @@ import '@fontsource/noto-serif-thai/400.css';
 import '@fontsource/noto-serif-kr/400.css';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { buildNavTree, LANG_LABEL, pick, type Lang, type SiteProfile } from '@/lib/site-shared';
+import { buildNavTree, effectiveLayout, LANG_LABEL, pick, type Lang, type SiteProfile } from '@/lib/site-shared';
 import type { PublicSite } from '@/lib/site';
 import { hostForSlug, hostLink, PLATFORM_ORIGIN } from '@/lib/site-hosts';
 import { Suspense } from 'react';
+import { HeaderWatch } from './HeaderWatch';
 import { AutoCloseDetails } from './AutoCloseDetails';
+import { SiteToc } from './SiteToc';
 
 const T = {
   home: { ko: '홈', en: 'Home', th: 'หน้าแรก' }, news: { ko: '소식', en: 'News', th: 'ข่าวสาร' },
@@ -17,6 +19,7 @@ const T = {
   menu: { ko: '메뉴', en: 'Menu', th: 'เมนู' }, skip: { ko: '본문으로 건너뛰기', en: 'Skip to content', th: 'ข้ามไปยังเนื้อหา' },
   call: { ko: '전화', en: 'Phone', th: 'โทร' }, pages: { ko: '페이지', en: 'Pages', th: 'หน้า' },
   staff: { ko: '교직원 로그인', en: 'Staff sign-in', th: 'เข้าสู่ระบบบุคลากร' },
+  toc: { ko: '이 쪽 차례', en: 'On this page', th: 'ในหน้านี้' },
 } as const;
 export const siteText = (k: keyof typeof T, lang: Lang) => T[k][lang];
 
@@ -90,6 +93,10 @@ export function SiteFrame({ site, lang, current, path, profile, assetUrl, hidden
     ...(site.stories ? [{ key: 'stories', href: link('/stories'), title: { [lang]: siteText('stories', lang) }, children: [] }] : []),
   ] : [];
   const here = (n: (typeof tree)[number]) => n.key === current || n.children.some((c) => c.key === current);
+  // 136차(ADR 0052): 메뉴 구조. side = 하위 쪽이 있는 묶음 안에서는 옆에 형제 쪽 메뉴, onepage = 홈 구역 차례가 오른쪽에 따라온다
+  const layout = effectiveLayout(site.theme, profile?.layout, hidden);
+  const group = layout === 'side' ? tree.find((n) => n.key !== 'home' && n.children.length > 0 && here(n)) : undefined;
+  const toc = layout === 'onepage' && current === 'home' ? (tree[0]?.children ?? []) : [];
   const subList = (n: (typeof tree)[number]) => n.children.length > 0 && (
     <ul className="site-subnav">{n.children.map((c) => <li key={c.key}><Link href={c.href} aria-current={c.key === current ? 'page' : undefined}>{t(c.title)}</Link></li>)}</ul>);
   const treeInline = (
@@ -109,7 +116,7 @@ export function SiteFrame({ site, lang, current, path, profile, assetUrl, hidden
     <div className="site" data-theme={site.theme} data-home={current === 'home' || undefined} data-hidden={hidden || undefined} lang={lang}>
       <a className="skip-link" href="#site-main">{siteText('skip', lang)}</a>
       {(site.viewer_admin || site.viewer_staff) && (
-        <nav className="site-admin-bar" aria-label={site.viewer_admin ? '학교 관리자' : '학교 교직원'} data-testid="site-admin-bar" data-role={site.viewer_admin ? 'admin' : 'staff'}>
+        <nav className="site-admin-bar" data-sticky-top="" aria-label={site.viewer_admin ? '학교 관리자' : '학교 교직원'} data-testid="site-admin-bar" data-role={site.viewer_admin ? 'admin' : 'staff'}>
           <span>{site.viewer_admin ? '관리자로 보는 중' : '교직원으로 보는 중 · 시안 저장까지, 공개는 관리자'}</span>
           <a href={staffEditHref(site, path)}>이 화면 편집</a>
           <a href={staffHref(site, 'news')}>소식 쓰기</a>
@@ -162,7 +169,18 @@ export function SiteFrame({ site, lang, current, path, profile, assetUrl, hidden
           )}
         </>}
       </header>
-      <main id="site-main" className="site-wrap site-main">{children}</main>
+      {/* 138차 후속: 휴대폰에서 머리글이 지나가면 메뉴 단추를 위에 띄운다(템플릿 키트 디자인만) */}
+      {kit && nav.length > 0 && <HeaderWatch />}
+      {group ? (
+        <div className="site-wrap site-sidenav-layout" data-testid="site-side">
+          <nav className="site-localnav" aria-label={t(group.title)}>
+            <Link className="site-localnav-title" href={group.href} aria-current={group.key === current ? 'page' : undefined}>{t(group.title)}</Link>
+            <ul>{group.children.map((c) => <li key={c.key}><Link href={c.href} aria-current={c.key === current ? 'page' : undefined}>{t(c.title)}</Link></li>)}</ul>
+          </nav>
+          <main id="site-main" className="site-main">{children}</main>
+        </div>
+      ) : <main id="site-main" className="site-wrap site-main">{children}</main>}
+      {toc.length > 0 && <SiteToc label={siteText('toc', lang)} items={toc.map((c) => ({ id: c.href.split('#')[1] ?? '', href: c.href, label: t(c.title) }))} />}
       <footer className="site-footer">
         {richFooter && !hidden ? (
           <div className="site-wrap site-footer-grid">

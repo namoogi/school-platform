@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { objectKey, objectStore, putVerified } from './storage';
 import type { Db } from './db';
-import { checkUpload, fillDownloads, languageImageIds, validateContent, type Content } from './site';
+import { checkAppBlocks, checkUpload, fillDownloads, languageImageIds, validateContent, type Content } from './site';
 import { insertBlock, moveBlock, removeBlock, setAt, toggleHidden, type EditPath } from './site-edit';
 import type { Block } from './site-shared';
 import { isUuid, NotFoundError, ValidationError } from './services';
+import { ForbiddenError } from './errors';
 
 /**
  * 34차: 외부 작업 토큰 (ADR 0012), 36차: 'AI 작업 공간'으로 범위 일반화 (ADR 0013) — 종류(동화·쪽·소식) × 주소 × 권한, 시안만.
@@ -50,6 +51,7 @@ export async function agentSaveEntry(db: Db, token: string, kind: string, key: s
   const k = kindOf(kind);
   keyOf(key);
   let content = validateContent(input.content);
+  await checkAppBlocks(db, content, { token });
   if (languageImageIds(content).length || content.blocks.some((b) => b.type === 'download' || (b.type === 'gallery' && b.download === 'png'))) content = fillDownloads(content, await agentAssets(db, token));
   const note = typeof input.note === 'string' ? input.note.trim().slice(0, 240) : '';
   // base_version 이 없거나 틀리면 DB 함수가 범위를 먼저 확인한 뒤 거부한다(범위 밖이면 403이 먼저)
@@ -76,6 +78,7 @@ export async function agentCreateEntry(db: Db, token: string, kind: string, inpu
   const k = kindOf(kind);
   const key = keyOf(String(input.key ?? '').trim().toLowerCase());
   let content = validateContent(input.content ?? { title: input.title, blocks: [] });
+  await checkAppBlocks(db, content, { token });
   if (languageImageIds(content).length || content.blocks.some((b) => b.type === 'download' || (b.type === 'gallery' && b.download === 'png'))) content = fillDownloads(content, await agentAssets(db, token));
   const note = typeof input.note === 'string' ? input.note.trim().slice(0, 240) : '';
   const created = await one<{ key: string; version: number; published: boolean }>(db, 'select agent.create_entry($1, $2, $3, $4, $5, $6) as r',
@@ -238,4 +241,13 @@ export async function revokeAgentToken(db: Db, schoolId: string, id: string) {
   if (!isUuid(id)) throw new NotFoundError('err.tokenNotFound');
   await db.query('select app.revoke_agent_token($1, $2)', [schoolId, id]);
   return { ok: true };
+}
+
+/**
+ * 153차: AI 작업 공간(토큰 목록·발급·연장·폐기)은 홈페이지 또는 학사 기능이 있는 학교에서 쓴다.
+ * 종류별 기능 확인(쪽·소식 = 홈페이지, 동화 = 동화, 꾸러미 = 학사)은 DB 함수(app.create_agent_token)가 한다.
+ * 이전에는 홈페이지만 봐서 학사만 쓰는 학교가 학사 꾸러미 토큰을 받을 수 없었다.
+ */
+export function tokenModules(school: { modules: string[] }) {
+  if (!school.modules.includes('homepage') && !school.modules.includes('records')) throw new ForbiddenError('err.moduleOff');
 }
