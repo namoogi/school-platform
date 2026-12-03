@@ -3432,5 +3432,6 @@
   "apps.ai.title": "AI connection",
   "apps.ai.lead": "Issue a token that hands one app, or all of them at once, to your AI. Paste the AI connection text into your AI chat.",
   "apps.annex.title": "Annex apps",
-  "apps.annex.lead": "Apps your school built separately connect with their own credential (app secret). Put the app secret only in that app's server settings."
+  "apps.annex.lead": "Apps your school built separately connect with their own credential (app secret). Put the app secret only in that app's server settings.",
+  "db.v.agentPhotoConsent": "{v1} photo(s) have not had publishing permission confirmed by a person. They will be published once a school admin confirms them in the publish window."
 }

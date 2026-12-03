@@ -69,6 +69,9 @@ export async function agentSaveEntry(db: Db, token: string, kind: string, key: s
 async function autoPublish<T extends { version: number; published: boolean }>(db: Db, token: string, kind: string, key: string, saved: T): Promise<T> {
   const me = await agentWhoami(db, token);
   if (!(Array.isArray(me.perms) && me.perms.includes('autopublish'))) return saved;
+  // 159차(결정 카드 #35): 사람이 공개 허가를 확인하지 않은 사진이 있으면 자동 공개하지 않고 시안으로 남긴다(저장은 되돌리지 않음).
+  const pending = await one<number>(db, 'select agent.unconfirmed_photos($1, $2, $3, $4) as r', [token, kind, key, saved.version]);
+  if (pending > 0) return { ...saved, published: false, auto_published: false, photo_consent_needed: pending };
   const p = await one<{ version: number; published: true }>(db, 'select agent.publish_entry($1, $2, $3, $4) as r', [token, kind, key, saved.version]);
   return { ...saved, published: true, published_version: p.version, auto_published: true };
 }
