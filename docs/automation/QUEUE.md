@@ -58,7 +58,7 @@
 | 완료 (PR #24) | DataTable 컴포넌트 (정렬·빈 상태·밀도) | `src/components/`에 추가하고 전체 관리 학교 표와 설정 표에 적용. DB 변경 없음 |
 | 검토 필요 (ADR 0007과 겹침) | 다크 테마 토큰 | 보고서 §5.1 다크 초안으로 의미 토큰만 재정의(`prefers-color-scheme`), 대비 계산 기록 |
 | 진행 중 (PR #31) | 확인 대화상자 컴포넌트 | 학교 상태 변경·청구 확정·구성원 빼기의 `confirm()`을 대체 (포커스 가둠·Esc) |
-| 자동 허용 | 파일 형식은 앞부분으로 판정 + 자료 PDF 실행 기능 검사 (PLATFORM-PATTERNS 2) | 15차 자료 올리기(XLSX·DOCX·PDF)·그림 올리기에 34차 `pdf-check`·매직 바이트 판정 적용. 통과 조건: 확장자 위장·실행 PDF 거부 시험 |
+| 완료 (자동 PR, 2026-12-03) | 파일 형식은 앞부분으로 판정 + 자료 PDF 실행 기능 검사 (PLATFORM-PATTERNS 2) | 15차 자료 올리기(XLSX·DOCX·PDF)·그림 올리기에 34차 `pdf-check`·매직 바이트 판정 적용. 통과 조건: 확장자 위장·실행 PDF 거부 시험 |
 | 자동 허용 | 판 충돌 방지 `base_version`을 확정 규칙·양식 새 판 저장에 (AGENTS.md 10) | 규칙 확정·양식 저장 API에 base_version, 409 + 최신 판 안내. 통과 조건: 동시 저장 시험 |
 | 자동 허용 | 번역 상태 표시 공통 컴포넌트 (PLATFORM-PATTERNS 3) | 35차 화면 편집의 점선·물결 표시를 `src/components/`로 빼서 양식·공지 편집에도. 통과 조건: 빈 언어·낡은 번역 표시 E2E |
 | 자동 허용 | 편집 화면 공통 규칙을 DESIGN-SYSTEM에 (PLATFORM-PATTERNS 4) | Ctrl+S·Ctrl+Z·나갈 때 경고·휴대폰 시트·키보드 대안 절 추가(문서), 기존 편집기 점검 목록 |
