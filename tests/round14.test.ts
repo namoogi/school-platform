@@ -155,7 +155,7 @@ describe('발행본 보존: A 규칙 수정 후 두 번째 문서', () => {
     expect(rule2.version).toBe(2);
     // 양식 수정(2판)
     await as(A, (db) => svc.createTemplateVersion(db, A.schoolId, {
-      title: '학기 학습 보고서(개정)', period_heading: '학기명', assessment_heading: '평가 기간', footer_note: '합성 예시 자료 · 검토용',
+      title: '학기 학습 보고서(개정)', period_heading: '학기명', assessment_heading: '평가 기간', footer_note: '합성 예시 자료 · 검토용', base_version: 1,
     }));
     // 원본 자료 목록 변경
     const cal = (await as(A, (db) => svc.listSources(db, A.schoolId))).find((s) => s.name === 'school-a-calendar.csv')!;
@@ -266,7 +266,7 @@ describe('학교 간 접근 분리 (양방향)', () => {
         const ids = await otherIds(other());
         await expect(as(me(), (db) => svc.addFiles(db, other().schoolId, [csv('x.csv', 'a,b\n1,2\n')]))).rejects.toMatchObject({ code: '42501' });
         await expect(as(me(), (db) => svc.addSheetUrls(db, other().schoolId, ['https://docs.google.com/spreadsheets/d/x/edit']))).rejects.toMatchObject({ code: '42501' });
-        await expect(as(me(), (db) => svc.createTemplateVersion(db, other().schoolId, { title: 't', period_heading: 'p', assessment_heading: 'a', footer_note: 'f' }))).rejects.toMatchObject({ code: '42501' });
+        await expect(as(me(), (db) => svc.createTemplateVersion(db, other().schoolId, { title: 't', period_heading: 'p', assessment_heading: 'a', footer_note: 'f', base_version: 0 }))).rejects.toMatchObject({ code: '42501' });
         await expect(as(me(), (db) => db.query(
           `insert into public.school_rules(school_id, topic, version, value, decision, evidence) values ($1,'period_structure',99,'{}','accepted','[]')`, [other().schoolId])))
           .rejects.toMatchObject({ code: '42501' });

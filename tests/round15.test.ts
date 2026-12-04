@@ -100,3 +100,17 @@ describe('형식 판정(PLATFORM-PATTERNS 2)', () => {
     expect((await asUser(A.userId, (db) => svc.listSources(db, A.schoolId))).length).toBe(before);
   });
 });
+
+describe('양식 새 판 저장의 판 충돌 방지(AGENTS.md 10)', () => {
+  const fields = { title: '보고서', period_heading: '학기', assessment_heading: '평가', footer_note: '합성 예시' };
+  it('보고 고친 판이 최신이면 다음 판으로 저장하고, 그 사이 새 판이 생겼거나 판을 안 보내면 409로 막는다', async () => {
+    const cur = (await asUser(B.userId, (db) => svc.latestTemplate(db, B.schoolId)))!.version;
+    const saved = await asUser(B.userId, (db) => svc.createTemplateVersion(db, B.schoolId, { ...fields, base_version: cur }));
+    expect(saved.version).toBe(cur + 1);
+    // 같은 판을 보고 고친 두 번째 저장(다른 사람·학교 AI) → 덮어쓰지 않고 거부
+    await expect(asUser(B.userId, (db) => svc.createTemplateVersion(db, B.schoolId, { ...fields, title: '다른 제목', base_version: cur })))
+      .rejects.toMatchObject({ code: 'P0409' });
+    await expect(asUser(B.userId, (db) => svc.createTemplateVersion(db, B.schoolId, fields))).rejects.toMatchObject({ code: 'P0409' });
+    expect((await asUser(B.userId, (db) => svc.latestTemplate(db, B.schoolId)))!).toMatchObject({ version: cur + 1, title: '보고서' });
+  });
+});

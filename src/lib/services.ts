@@ -373,7 +373,7 @@ export async function latestTemplate(db: Db, schoolId: string): Promise<Template
 
 export async function createTemplateVersion(
   db: Db, schoolId: string,
-  input: { title?: string; period_heading?: string; assessment_heading?: string; footer_note?: string },
+  input: { title?: string; period_heading?: string; assessment_heading?: string; footer_note?: string; base_version?: unknown },
 ) {
   const fields = ['title', 'period_heading', 'assessment_heading', 'footer_note'] as const;
   const values: Record<string, string> = {};
@@ -383,8 +383,14 @@ export async function createTemplateVersion(
     if (v.length > 120) throw new ValidationError('err.tpl.text120');
     values[k] = v;
   }
-  const { rows: [{ next }] } = await db.query(
-    'select coalesce(max(version), 0) + 1 as next from public.document_templates where school_id = $1', [schoolId]);
+  // AGENTS.md 10(ADR 0013): 보고 고친 판(base_version)과 지금 최신 판이 다르면 409. 사람·학교 AI가 함께 고쳐도 서로 덮어쓰지 않는다
+  const { rows: [{ cur }] } = await db.query(
+    'select coalesce(max(version), 0) as cur from public.document_templates where school_id = $1', [schoolId]);
+  const base = Number(input.base_version ?? NaN);
+  if (!Number.isInteger(base) || base !== Number(cur)) {
+    throw Object.assign(new Error('그 사이 새 판이 생겼습니다. 최신 판을 다시 읽어 고쳐 주세요.'), { code: 'P0409' });
+  }
+  const next = Number(cur) + 1;
   const { rows: [t] } = await db.query(
     `insert into public.document_templates(school_id, version, title, period_heading, assessment_heading, footer_note)
      values ($1,$2,$3,$4,$5,$6) returning id, version`,
