@@ -242,7 +242,7 @@ main { display: block; }
 
 /* UI 점검(settings, 390px): 지표 칸이 한 줄에 하나씩 네 칸 높이로 쌓였다. 좁은 화면에서는 두 칸씩 */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: var(--ds-space-3); }
-.kpi { background: var(--surface-default); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: var(--ds-space-4); display: grid; gap: var(--ds-space-1); }
+.kpi { background: var(--surface-default); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: var(--ds-space-4); display: grid; align-content: start; gap: var(--ds-space-1); }
 .kpi-label { color: var(--text-muted); font-size: var(--fs-body-sm); }
 .kpi-value { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: 700; font-variant-numeric: tabular-nums; }
 .kpi[data-tone="warning"] .kpi-value { color: var(--warning-fg); }
