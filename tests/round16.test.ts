@@ -160,7 +160,7 @@ describe('교사와 학교 관리자의 역할', () => {
     const q = await asUser(T, (db) => svc.openQuestion(db, A.schoolId));
     expect(q).not.toBeNull();
     await expect(asUser(T, (db) => svc.answerQuestion(db, A.schoolId, q!.id, { decision: 'accepted' }))).rejects.toMatchObject({ code: '42501' });
-    await expect(asUser(T, (db) => svc.createTemplateVersion(db, A.schoolId, { title: 't', period_heading: 'p', assessment_heading: 'a', footer_note: 'f' })))
+    await expect(asUser(T, (db) => svc.createTemplateVersion(db, A.schoolId, { title: 't', period_heading: 'p', assessment_heading: 'a', footer_note: 'f', base_version: 1 })))
       .rejects.toMatchObject({ code: '42501' });
     await expect(asUser(T, (db) => admin.members(db, A.schoolId))).rejects.toMatchObject({ code: '42501' });
     await expect(asUser(T, (db) => admin.setLicense(db, A.schoolId, { seats: 9, modules: [] }))).rejects.toMatchObject({ code: '42501' });
