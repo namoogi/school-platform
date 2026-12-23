@@ -72,12 +72,14 @@ export function CreateSchoolForm({ modules }: { modules: Module[] }) {
   return (
     <div className="stack" data-testid="create-school">
       <h2>{t('adminc.createTitle')}</h2>
-      <label>{t('adminc.schoolName')}<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label>{t('adminc.slug')}<input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} placeholder={t('adminc.slugPlaceholder')} /></label>
-      <label>{t('adminc.locale')}<select value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}>{SCHOOL_LOCALES.map((c) => <option key={c} value={c}>{langName(c)}</option>)}</select></label>
-      <label>{t('adminc.adminEmail')}<input type="email" value={f.adminEmail} onChange={(e) => setF({ ...f, adminEmail: e.target.value })} /></label>
-      <label>{t('adminc.seats')}<input type="number" min={1} value={f.seats} onChange={(e) => setF({ ...f, seats: Number(e.target.value) })} /></label>
-      <label>{t('adminc.repo')}<input value={f.githubUrl} onChange={(e) => setF({ ...f, githubUrl: e.target.value })} placeholder="https://github.com/<owner>/<repo>" /></label>
+      <div className="form-grid">
+      <label className="ff" data-size="lg"><span>{t('adminc.schoolName')}</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="ff" data-size="md"><span>{t('adminc.slug')}</span><input value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} placeholder={t('adminc.slugPlaceholder')} /></label>
+      <label className="ff" data-size="sm"><span>{t('adminc.locale')}</span><select value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}>{SCHOOL_LOCALES.map((c) => <option key={c} value={c}>{langName(c)}</option>)}</select></label>
+      <label className="ff" data-size="lg"><span>{t('adminc.adminEmail')}</span><input type="email" value={f.adminEmail} onChange={(e) => setF({ ...f, adminEmail: e.target.value })} /></label>
+      <label className="ff" data-size="xs"><span>{t('adminc.seats')}</span><input type="number" min={1} value={f.seats} onChange={(e) => setF({ ...f, seats: Number(e.target.value) })} /></label>
+      <label className="ff" data-size="lg"><span>{t('adminc.repo')}</span><input value={f.githubUrl} onChange={(e) => setF({ ...f, githubUrl: e.target.value })} placeholder="https://github.com/<owner>/<repo>" /></label>
+      </div>
       <fieldset className="choices"><legend>{t('adminc.modules')}</legend>
         {modules.filter((m) => m.available).map((m) => (
           <label key={m.key} className="radio"><input type="checkbox" disabled={m.required} checked={m.required || f.modules.includes(m.key)}

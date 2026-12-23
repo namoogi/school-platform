@@ -18,9 +18,11 @@ export type Density = 'compact' | 'default' | 'comfortable';
 const DENSITIES: Density[] = ['compact', 'default', 'comfortable'];
 
 export function DataTable({ columns, rows, caption, empty, initialSort = null,
-  density: initialDensity = 'default', densityControl = false, testId }: {
+  density: initialDensity = 'default', densityControl = false, testId, nowrap = false }: {
   columns: Column[]; rows: Row[]; caption: string; empty?: React.ReactNode; initialSort?: SortState;
   density?: Density; densityControl?: boolean; testId?: string;
+  /** 칸이 많은 표: 글자를 꺾지 않고 표 틀 안에서 옆으로 넘긴다(110차 nowrap-cells) */
+  nowrap?: boolean;
 }) {
   const { t } = useI18n();
   const [sort, setSort] = useState<SortState>(initialSort);
@@ -39,7 +41,7 @@ export function DataTable({ columns, rows, caption, empty, initialSort = null,
         </div>
       )}
       <div className="table-wrap">
-        <table className="grid-table" data-testid={testId}>
+        <table className={nowrap ? 'grid-table nowrap-cells' : 'grid-table'} data-testid={testId}>
           <caption className="sr-only">{caption}{sort ? t(sort.dir === 'asc' ? 'table.sortedAsc' : 'table.sortedDesc', { column: headerText(columns, sort.key) }) : ''}</caption>
           <thead>
             <tr>

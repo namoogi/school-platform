@@ -62,7 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </div>
       <section className="card">
         <div className="card-header"><h2>{t('admin.schools')}</h2><span className="fine">{t('admin.kpi.schoolsValue', { n: schools.length })}</span></div>
-        <DataTable caption={t('admin.schoolList')} testId="school-table" densityControl empty={t('admin.noSchools')}
+        <DataTable caption={t('admin.schoolList')} testId="school-table" densityControl nowrap empty={t('admin.noSchools')}
           columns={[
             { key: 'name', header: t('admin.col.school'), sortable: true }, { key: 'status', header: t('admin.col.status'), sortable: true },
             { key: 'seats', header: t('admin.col.seats'), num: true, sortable: true }, { key: 'modules', header: t('admin.col.modules') },
@@ -101,9 +101,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </section>
         <section className="card">
           <h2>{t('admin.recentLog')}</h2>
-          <ul className="log">{log.map((e) => (
+          {log.length ? <ul className="log">{log.map((e) => (
             <li key={e.id}><time>{fmt(e.created_at)}</time> <strong>{actorText(e.actor_label, t)}</strong> · {action(e.action)}{e.school_id && <span className="muted"> · {names[e.school_id] ?? ''}</span>}</li>
-          ))}</ul>
+          ))}</ul> : <p className="muted">{t('admin.none')}</p>}
         </section>
       </div>
     </>
