@@ -3432,5 +3432,8 @@
   "apps.ai.title": "AI connection",
   "apps.ai.lead": "Issue a token that hands one app, or all of them at once, to your AI. Paste the AI connection text into your AI chat.",
   "apps.annex.title": "Annex apps",
-  "apps.annex.lead": "Apps your school built separately connect with their own credential (app secret). Put the app secret only in that app's server settings."
+  "apps.annex.lead": "Apps your school built separately connect with their own credential (app secret). Put the app secret only in that app's server settings.",
+  "err.upload.disguised": "{name}: the name says {ext}, but the content is a different format. Save it in its original format and upload again.",
+  "err.upload.pdfActive": "{name}: PDFs with active features ({feature}) can't be uploaded. Recreate it with text and tables only.",
+  "err.upload.pdfUnchecked": "{name}: this PDF uses compression we can't check. Save it again with standard settings."
 }

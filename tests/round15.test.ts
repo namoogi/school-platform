@@ -87,3 +87,16 @@ describe('B: PDF 학사력 + CSV 평가', () => {
     expect(scan.status_note).toContain('OCR');
   });
 });
+
+describe('형식 판정(PLATFORM-PATTERNS 2)', () => {
+  it('확장자를 바꾼 파일·실행 PDF는 올리지 않고, 아무것도 남기지 않는다', async () => {
+    const before = (await asUser(A.userId, (db) => svc.listSources(db, A.schoolId))).length;
+    await expect(asUser(A.userId, (db) => svc.addFiles(db, A.schoolId, [
+      { name: '위장.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: Buffer.from('period_id\nS1\n') },
+    ]))).rejects.toThrow('위장.xlsx: 이름은 XLSX 파일인데');
+    const js = Buffer.from('%PDF-1.4\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n%%EOF\n');
+    await expect(asUser(A.userId, (db) => svc.addFiles(db, A.schoolId, [{ name: '학칙.pdf', type: 'application/pdf', bytes: js }])))
+      .rejects.toThrow('실행 기능(JavaScript)');
+    expect((await asUser(A.userId, (db) => svc.listSources(db, A.schoolId))).length).toBe(before);
+  });
+});

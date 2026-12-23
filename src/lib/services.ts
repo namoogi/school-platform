@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Db } from './db';
 import { readFile } from './readers';
+import { checkUploadKind } from './upload-check';
 import {
   ANALYZER, analyzePeriods, canonical, validatePeriodValue, ValidationError,
   type Evidence, type Issue, type PeriodValue,
@@ -179,6 +180,7 @@ export async function addFiles(db: Db, schoolId: string, files: IncomingFile[]) 
   for (const f of files) {
     const name = sanitizeName(f.name);
     if (f.bytes.length > MAX_FILE_BYTES) throw new ValidationError('err.upload.fileMax', { name });
+    checkUploadKind(name, f.bytes); // 확장자 위장·실행 PDF 거부(PLATFORM-PATTERNS 2)
     const sha256 = crypto.createHash('sha256').update(f.bytes).digest('hex');
     const result = await readFile(name, f.bytes);
     const isText = result?.ok && result.reader === 'text@1';

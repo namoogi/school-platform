@@ -3523,6 +3523,10 @@ export const CATALOG = {
   'apps.ai.lead': '학교에서 쓰는 앱마다, 또는 전부를 한 번에 AI에 맡기는 토큰을 발급합니다. 발급하면 나오는 AI 연결 글을 AI 대화창에 붙여 넣으세요.',
   'apps.annex.title': '별관 앱',
   'apps.annex.lead': '학교가 따로 만든 앱은 앱마다 자격(앱 비밀값)으로 이어집니다. 앱 비밀값은 그 앱의 서버 설정에만 넣습니다.',
+  // 자료 올리기 형식 판정
+  'err.upload.disguised': '{name}: 이름은 {ext} 파일인데 내용이 다른 형식입니다. 원래 형식으로 저장해 다시 올려 주세요.',
+  'err.upload.pdfActive': '{name}: 실행 기능({feature})이 든 PDF는 올릴 수 없습니다. 글·표만 담아 다시 만들어 주세요.',
+  'err.upload.pdfUnchecked': '{name}: 검사할 수 없는 압축을 쓴 PDF입니다. 일반 설정으로 다시 저장해 주세요.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

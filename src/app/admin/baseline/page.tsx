@@ -55,8 +55,8 @@ export default async function BaselinePage() {
         <details><summary>{t('base.publishJson')}</summary>
           <ActionForm url="/api/admin/baseline" action="publish" extra={{ base_version: base?.version ?? 0 }} submitLabel={t('base.publish')} successText={t('base.published')} testId="baseline-form"
             confirmText={t('base.publishConfirm')}
-            fields={[{ name: 'title', label: t('base.fieldTitle'), required: true, defaultValue: base?.title ?? '' }, { name: 'why', label: t('base.fieldWhy'), required: true, width: 'wide' },
-              { name: 'manifest', label: t('base.fieldManifest'), type: 'textarea', required: true, width: 'wide', defaultValue: JSON.stringify(m, null, 2) }]} />
+            fields={[{ name: 'title', label: t('base.fieldTitle'), required: true, width: 'lg', defaultValue: base?.title ?? '' }, { name: 'why', label: t('base.fieldWhy'), required: true, width: 'wide' },
+              { name: 'manifest', label: t('base.fieldManifest'), type: 'json', required: true, defaultValue: JSON.stringify(m, null, 2) }]} />
         </details>
       </section>
     </>

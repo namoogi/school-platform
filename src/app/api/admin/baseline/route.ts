@@ -9,7 +9,9 @@ export async function POST(req: Request) {
     switch (b?.action) {
       case 'publish': {
         let manifest: unknown;
-        try { manifest = JSON.parse(String(b.manifest ?? '')); } catch { throw new ValidationError('err.base.json'); }
+        // 화면(json 칸)은 값으로, 다른 호출은 JSON 글로 보낼 수 있다. 둘 다 받고 객체만 통과시킨다
+        try { manifest = typeof b.manifest === 'string' ? JSON.parse(b.manifest) : b.manifest; } catch { throw new ValidationError('err.base.json'); }
+        if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new ValidationError('err.base.json');
         return { version: await publishBaseline(db, { title: b.title, manifest, why: b.why, base_version: b.base_version }) };
       }
       case 'collect': return { collected: await collectSchoolReports(db) };
