@@ -41,7 +41,7 @@ export function TemplateForm({ template }: { template: Template }) {
     ['title', 'docs.field.title'], ['period_heading', 'docs.field.period'], ['assessment_heading', 'docs.field.assessment'], ['footer_note', 'docs.field.footer'],
   ];
   async function save() {
-    const res = await fetch('/api/templates', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form) });
+    const res = await fetch('/api/templates', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...form, base_version: template.version }) });
     const body = await res.json();
     if (!res.ok) return setMsg({ text: body.error, error: true });
     setMsg({ text: t('docs.templateSaved', { v: body.version }) });
