@@ -898,6 +898,11 @@ try {
     assert.equal(await h.getAttribute(enText, 'data-translation'), null);
     await withConsent(h, () => h.click('text=저장하고 공개'));
     await h.waitForSelector('[data-testid=entry-editor] [role=status]:has-text("공개했습니다")');
+    // 안내는 새로 고침보다 먼저 뜬다 — 비교 기준(공개본)이 새 판이 되도록 다시 읽는다
+    await h.goto(`${BASE}/site?box=page`);
+    await h.click('.triage-item:has-text("학교 소개")');
+    await h.waitForSelector('[data-testid=entry-editor]');
+    await h.waitForFunction((sel) => document.querySelector(sel)?.value === 'An unpublished second version', enText);
     await h.fill('[data-testid=entry-editor] .block-card[data-block=text] textarea[lang=ko]', '원문만 고친 글');
     assert.equal(await h.getAttribute(enText, 'data-translation'), 'stale');
     await h.waitForSelector('[data-testid=entry-editor] [data-testid=tr-flag-stale]');
