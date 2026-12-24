@@ -176,6 +176,15 @@ describe('표기 판·서술·재수강', () => {
     await expect(asUser(B.userId, (db) => g.setSubjectLabel(db, A.schoolId, subject, { label: { en: 'x' }, base_version: 1 }))).rejects.toMatchObject({ code: '42501' });
   });
 
+  it('표기를 새 판으로 바꿔도 마감 판의 결과·통계는 그대로다(모집단 키는 수업 id, ADR 0004 단계 4)', async () => {
+    const before = await asUser(A.userId, (db) => g.offeringClosure(db, A.schoolId, offering));
+    const first = await asUser(A.userId, (db) => g.offeringClosure(db, A.schoolId, offering, 1));
+    await asUser(A.userId, (db) => g.setSubjectLabel(db, A.schoolId, subject, { purpose: 'all', label: { ko: '수학Ⅰ', en: 'Mathematics I' }, why: '과목명 변경 시험', base_version: 1 }));
+    expect((await asUser(A.userId, (db) => g.subjectLabel(db, A.schoolId, subject, 'record'))).label).toEqual({ ko: '수학Ⅰ', en: 'Mathematics I' });
+    expect(await asUser(A.userId, (db) => g.offeringClosure(db, A.schoolId, offering))).toEqual(before);
+    expect(await asUser(A.userId, (db) => g.offeringClosure(db, A.schoolId, offering, 1))).toEqual(first);
+  });
+
   it('서술은 글자 수 한도(정책 판)를 따르고, 마감한 수업의 서술은 관리자가 사유와 함께', async () => {
     await expect(asUser(teacherA, (db) => g.recordNarrative(db, A.schoolId, { personId: students[0], offeringId: offering, academicYearId: year,
       kind: 'subject_detail', authorRole: 'subject_teacher', body: '가'.repeat(25), reason: 'x' }))).rejects.toThrow();
