@@ -886,6 +886,29 @@ try {
     assert.equal(await v.textContent('[data-testid=storybook-count]'), '2 / 2');
     assert.match(await v.textContent('.storybook-text'), /약속은 남아요/);
     await shot(v, '27-site-story.png');
+    // 번역 상태 표시(PLATFORM-PATTERNS 3, 칸별 편집 폼): 빈 영어 칸 = '번역 없음'(점선, 흐린 한국어 글), 원문만 바꾸면 '원문 바뀜'(물결)
+    await h.goto(`${BASE}/site?box=page`);
+    await h.click('.triage-item:has-text("학교 소개")');
+    await h.waitForSelector('[data-testid=entry-editor]');
+    const enText = '[data-testid=entry-editor] .block-card[data-block=text] textarea[lang=en]';
+    assert.equal(await h.getAttribute(enText, 'data-translation'), 'missing');
+    assert.match(await h.getAttribute(enText, 'placeholder'), /2판 글/);
+    assert.match(await h.textContent('[data-testid=entry-editor] .block-card[data-block=text] label:has(textarea[lang=en])'), /번역 없음/);
+    await h.fill(enText, 'An unpublished second version');
+    assert.equal(await h.getAttribute(enText, 'data-translation'), null);
+    await withConsent(h, () => h.click('text=저장하고 공개'));
+    await h.waitForSelector('[data-testid=entry-editor] [role=status]:has-text("공개했습니다")');
+    // 안내는 새로 고침보다 먼저 뜬다 — 비교 기준(공개본)이 새 판이 되도록 다시 읽는다
+    await h.goto(`${BASE}/site?box=page`);
+    await h.click('.triage-item:has-text("학교 소개")');
+    await h.waitForSelector('[data-testid=entry-editor]');
+    await h.waitForFunction((sel) => document.querySelector(sel)?.value === 'An unpublished second version', enText);
+    await h.fill('[data-testid=entry-editor] .block-card[data-block=text] textarea[lang=ko]', '원문만 고친 글');
+    assert.equal(await h.getAttribute(enText, 'data-translation'), 'stale');
+    await h.waitForSelector('[data-testid=entry-editor] [data-testid=tr-flag-stale]');
+    assert.match(await h.textContent(`#${await h.getAttribute(enText, 'aria-describedby')}`), /번역을 확인/);
+    await h.fill(enText, 'Edited translation too');
+    assert.equal(await h.getAttribute(enText, 'data-translation'), null);
     // 없는 사이트·다른 학교: 기능이 꺼진 B는 관리 화면이 잠겨 있다
     assert.equal((await v.goto(`${BASE}/s/no-such-school`)).status(), 404);
     await ctxV.close();

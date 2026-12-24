@@ -3435,5 +3435,9 @@
   "apps.annex.lead": "Apps your school built separately connect with their own credential (app secret). Put the app secret only in that app's server settings.",
   "err.upload.disguised": "{name}: the name says {ext}, but the content is a different format. Save it in its original format and upload again.",
   "err.upload.pdfActive": "{name}: PDFs with active features ({feature}) can't be uploaded. Recreate it with text and tables only.",
-  "err.upload.pdfUnchecked": "{name}: this PDF uses compression we can't check. Save it again with standard settings."
+  "err.upload.pdfUnchecked": "{name}: this PDF uses compression we can't check. Save it again with standard settings.",
+  "tr.flag.missing": "Not translated",
+  "tr.flag.stale": "Source changed",
+  "tr.note.missing": "This language is empty. The faded text is from another language and is not saved.",
+  "tr.note.stale": "The default-language text differs from the published version, but this language is unchanged. Please check the translation."
 }

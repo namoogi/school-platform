@@ -943,6 +943,11 @@ label.radio { display: flex; align-items: center; gap: var(--ds-space-2); font-w
 .site-bulk-publish .site-bulk-problems { padding-left: var(--ds-space-4); font-size: var(--fs-body-sm); list-style: disc; }
 .site-bulk-problems li { margin-block: var(--ds-space-2); }
 .lang-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--ds-space-3); }
+.lang-field-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-1) var(--ds-space-2); }
+/* 번역 상태(PLATFORM-PATTERNS 3, 화면 편집 .le-text 와 같은 뜻): 점선 = 이 언어 글 없음(흐린 글은 다른 언어), 물결 = 원문이 바뀜 */
+.lang-fields :is(input, textarea)[data-translation="missing"] { border-style: dashed; }
+.lang-fields :is(input, textarea)[data-translation="missing"]::placeholder { color: var(--text-muted); opacity: .75; }
+.lang-fields :is(input, textarea)[data-translation="stale"] { border-color: var(--warning-border); text-decoration: underline wavy var(--warning-fg); text-underline-offset: 4px; }
 .block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ds-space-3); }
 .block-card { gap: var(--ds-space-3); }
 .block-add { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
