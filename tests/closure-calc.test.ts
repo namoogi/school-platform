@@ -131,6 +131,14 @@ describe('계산식으로 마감', () => {
     const badLevel = structuredClone(calc); badLevel.results[st[0]].level = '<script>';
     await expect(close(badLevel, 'calc-badlevel-1')).rejects.toThrow('등급');
     await expect(close({ ...calc, version: 99 }, 'calc-nover-1')).rejects.toThrow('계산식 판을 찾을 수 없습니다');
+    // 부분 실패(ADR 0004 단계 3): 'missing'·'badLevel'은 마감 판 머리를 넣은 뒤 학생 줄에서 실패한다.
+    // 한 트랜잭션이라 판·결과·통계가 하나도 남지 않고, 쓴 요청 키도 남지 않는다(같은 키로 다시 마감할 수 있다)
+    const left = await su.query(
+      `select (select count(*) from public.offering_closures where offering_id = $1)::int as closures,
+              (select count(*) from public.closure_results r join public.offering_closures c on c.id = r.closure_id where c.offering_id = $1)::int as results,
+              (select count(*) from public.closure_stats s join public.offering_closures c on c.id = s.closure_id where c.offering_id = $1)::int as stats,
+              (select count(*) from public.offering_closures where request_key like 'calc-%-1')::int as keys`, [offering]);
+    expect(left.rows[0]).toEqual({ closures: 0, results: 0, stats: 0, keys: 0 });
   });
 
   it('보장지도를 마친 40% 미도달 학생은 E·이수, 출석 자료가 없는 학생은 미완료. 식·입력·결과가 마감 판에 얼고 다시 계산하면 같다', async () => {
