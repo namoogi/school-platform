@@ -3527,6 +3527,11 @@ export const CATALOG = {
   'err.upload.disguised': '{name}: 이름은 {ext} 파일인데 내용이 다른 형식입니다. 원래 형식으로 저장해 다시 올려 주세요.',
   'err.upload.pdfActive': '{name}: 실행 기능({feature})이 든 PDF는 올릴 수 없습니다. 글·표만 담아 다시 만들어 주세요.',
   'err.upload.pdfUnchecked': '{name}: 검사할 수 없는 압축을 쓴 PDF입니다. 일반 설정으로 다시 저장해 주세요.',
+  // 공통 부품: 번역 상태 표시 (PLATFORM-PATTERNS 3)
+  'tr.flag.missing': '번역 없음',
+  'tr.flag.stale': '원문 바뀜',
+  'tr.note.missing': '이 언어 글이 비어 있습니다. 흐린 글은 다른 언어 글이며, 저장되지 않습니다.',
+  'tr.note.stale': '기본 언어 글이 공개본과 달라졌는데 이 언어 글은 그대로입니다. 번역을 확인해 주세요.',
 } as const;
 
 export type MsgKey = keyof typeof CATALOG;

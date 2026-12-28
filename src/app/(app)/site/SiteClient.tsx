@@ -1,6 +1,7 @@
 'use client';
 import { Field } from '@/components/Field';
-import { useEffect, useState, useTransition } from 'react';
+import { createContext, useContext, useEffect, useState, useTransition } from 'react';
+import { TranslationFields } from '@/components/TranslationFields';
 import { useRouter } from 'next/navigation';
 import { FileDrop, type FileDropContext } from '@/components/FileDrop';
 import Link from 'next/link';
@@ -195,18 +196,13 @@ function clean(v: unknown): unknown {
 const norm = (c: Content) => JSON.stringify(clean(c));
 const when = (d: string, locale: string, tz: string) => new Date(d).toLocaleString(locale, { timeZone: tz, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-function LangFields({ value, onChange, langs, label, multiline }: { value: LText | undefined; onChange: (v: LText) => void; langs: Lang[]; label: string; multiline?: boolean }) {
-  return (
-    <div className="lang-fields">
-      {langs.map((l) => (
-        <label key={l}>{label} <span className="fine">{LANG_LABEL[l]}</span>
-          {multiline
-            ? <textarea rows={3} value={value?.[l] ?? ''} lang={l} onChange={(e) => onChange({ ...value, [l]: e.target.value })} />
-            : <input value={value?.[l] ?? ''} lang={l} onChange={(e) => onChange({ ...value, [l]: e.target.value })} />}
-        </label>
-      ))}
-    </div>
-  );
+/** 기본 언어(원문)를 편집 폼 안의 모든 언어별 칸에 알린다(번역 상태 판정용) */
+const DefLangContext = createContext<Lang>('ko');
+
+/** 언어별 글 칸 — 번역 상태 표시는 공통 부품(PLATFORM-PATTERNS 3). base = 기준 판(공개 중, 없으면 최신)의 같은 칸 */
+function LangFields({ value, base, onChange, langs, label, multiline }: { value: LText | undefined; base?: LText; onChange: (v: LText) => void; langs: Lang[]; label: string; multiline?: boolean }) {
+  const def = useContext(DefLangContext);
+  return <TranslationFields value={value} base={base} onChange={(v) => onChange(v as LText)} langs={langs} def={langs.includes(def) ? def : langs[0]} label={label} langLabel={(l) => LANG_LABEL[l]} multiline={multiline} />;
 }
 
 function AssetPick({ value, onChange, assets, onUploaded, label, pdf = false, languageImage = false }: { value?: string; onChange: (id: string) => void; assets: Asset[]; onUploaded: (a: Asset) => void; label: string; pdf?: boolean; languageImage?: boolean }) {
@@ -243,8 +239,8 @@ function AssetPick({ value, onChange, assets, onUploaded, label, pdf = false, la
   );
 }
 
-export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, publicHref, menuParents = [] }: {
-  detail: Detail; langs: Lang[]; canPublish: boolean; assets: Asset[]; publicHref: string | null;
+export function EntryEditor({ detail, langs, defaultLang = 'ko', canPublish, assets: initialAssets, publicHref, menuParents = [] }: {
+  detail: Detail; langs: Lang[]; /** 원문 언어(사이트 기본 언어) */ defaultLang?: Lang; canPublish: boolean; assets: Asset[]; publicHref: string | null;
   /** 126차(ADR 0046): 상위 메뉴로 고를 수 있는 쪽(이 쪽·홈 제외) */ menuParents?: { key: string; title: string }[];
 }) {
   const router = useRouter();
@@ -267,6 +263,7 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
   const dirty = norm(content) !== norm(latest.content);
   const live = detail.versions.find((v) => v.id === detail.liveVersionId);
   const isStory = detail.entry.kind === 'story';
+  const base = (live ?? latest).content; // 번역 표시 기준: 공개 중인 판(없으면 최신 판) — 화면 편집(LiveEditor)과 같다
 
   const setBlock = (i: number, b: Block) => setContent((c) => ({ ...c, blocks: c.blocks.map((x, j) => (j === i ? b : x)) }));
   const move = (i: number, d: number) => setContent((c) => { const b = [...c.blocks]; const [x] = b.splice(i, 1); b.splice(i + d, 0, x); return { ...c, blocks: b }; });
@@ -297,6 +294,7 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
   }, t('site.entry.published'));
 
   return (
+    <DefLangContext.Provider value={defaultLang}>
     <div className="site-editor" data-testid="entry-editor">
       {consentDialog}
       <div className="card">
@@ -317,8 +315,8 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
         {isStory && (canPublish
           ? <StoryMeta id={detail.entry.id} virtue={detail.entry.meta.virtue ?? ''} character={detail.entry.meta.character ?? ''} />
           : detail.entry.meta.virtue && <p className="fine">{t('site.story.virtueLine', { virtue: detail.entry.meta.virtue })}{detail.entry.meta.character ? ` · ${t('site.story.characterLine', { character: detail.entry.meta.character })}` : ''}</p>)}
-        <LangFields label={t('site.field.title')} value={content.title} langs={langs} onChange={(title) => setContent({ ...content, title })} />
-        <LangFields label={t('site.field.summary')} value={content.summary} langs={langs} multiline onChange={(summary) => setContent({ ...content, summary })} />
+        <LangFields label={t('site.field.title')} value={content.title} base={base.title} langs={langs} onChange={(title) => setContent({ ...content, title })} />
+        <LangFields label={t('site.field.summary')} value={content.summary} base={base.summary} langs={langs} multiline onChange={(summary) => setContent({ ...content, summary })} />
         <AssetPick label={t('site.field.cover')} value={content.cover} assets={assets} onUploaded={uploaded} onChange={(cover) => setContent({ ...content, cover: cover || undefined })} />
         {detail.entry.kind === 'page' && detail.entry.key !== 'home' && (
           <label>{t('site.menu.parent')}
@@ -332,11 +330,15 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
         )}
       </div>
       {detail.entry.kind === 'page' && detail.entry.key === 'home' && (
-        <ProfileFields value={content.site ?? {}} langs={langs} assets={assets} onUploaded={uploaded} onChange={(site) => setContent({ ...content, site })} />
+        <ProfileFields value={content.site ?? {}} base={base.site} langs={langs} assets={assets} onUploaded={uploaded} onChange={(site) => setContent({ ...content, site })} />
       )}
 
       <ol className="block-list">
-        {content.blocks.map((b, i) => (
+        {content.blocks.map((b, i) => {
+          // 기준 판의 같은 자리 구역(종류가 같을 때만 비교)
+          const bb = (base.blocks[i]?.type === b.type ? base.blocks[i] : undefined) as Record<string, unknown> | undefined;
+          const bt = (k: string) => bb?.[k] as LText | undefined;
+          return (
           <li key={i} className="card block-card" data-block={b.type}>
             <div className="between">
               <strong>{i + 1}. {t(labelKey('block', b.type))}</strong>
@@ -346,30 +348,30 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(i)} aria-label={t('site.block.remove', { n: i + 1 })}><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </div>
-            {(b.type === 'heading' || b.type === 'notice') && <LangFields label={t('site.field.text')} value={b.text} langs={langs} onChange={(text) => setBlock(i, { ...b, text })} />}
+            {(b.type === 'heading' || b.type === 'notice') && <LangFields label={t('site.field.text')} value={b.text} base={bt('text')} langs={langs} onChange={(text) => setBlock(i, { ...b, text })} />}
             {(b.type === 'image' || b.type === 'story_page') && <details className="site-language-images">
               <summary>{t('site.block.langImages')}</summary>
               <p className="fine">{t('site.block.langImagesLead')}</p>
               {LANGS.map((lang) => <AssetPick key={lang} languageImage label={t('site.block.langImage', { lang: LANG_LABEL[lang] })} value={b.images?.[lang]?.asset} assets={assets} onUploaded={uploaded}
                 onChange={(asset) => { const images = { ...b.images }; if (asset) images[lang] = { asset }; else delete images[lang]; setBlock(i, { ...b, images }); }} />)}
             </details>}
-            {b.type === 'text' && <LangFields label={t('site.field.text')} value={b.text} langs={langs} multiline onChange={(text) => setBlock(i, { ...b, text })} />}
+            {b.type === 'text' && <LangFields label={t('site.field.text')} value={b.text} base={bt('text')} langs={langs} multiline onChange={(text) => setBlock(i, { ...b, text })} />}
             {b.type === 'image' && <>
               <AssetPick label={t('site.field.image')} value={b.asset} assets={assets} onUploaded={uploaded} onChange={(asset) => setBlock(i, { ...b, asset })} />
-              <LangFields label={t('site.field.alt')} value={b.alt} langs={langs} onChange={(alt) => setBlock(i, { ...b, alt })} />
+              <LangFields label={t('site.field.alt')} value={b.alt} base={bt('alt')} langs={langs} onChange={(alt) => setBlock(i, { ...b, alt })} />
             </>}
             {b.type === 'gallery' && <>
               <label><input type="checkbox" checked={b.download === 'png'} onChange={(e) => setBlock(i, { ...b, download: e.target.checked ? 'png' : undefined, scene: e.target.checked ? b.scene ?? 1 : undefined })} />{t('site.gallery.png')}</label>
               {b.download === 'png' && <label>{t('site.gallery.scene')}<input type="number" min={1} max={200} value={b.scene ?? 1} onChange={(e) => setBlock(i, { ...b, scene: Number(e.target.value) })} /></label>}
-              <LangFields label={t('site.gallery.caption')} value={b.caption} langs={langs} onChange={(caption) => setBlock(i, { ...b, caption })} />
-              {b.download === 'png' && (b.items ?? b.assets.map((asset) => ({ asset, alt: {} as LText }))).map((item, k) => <LangFields key={k} label={t('site.gallery.charAlt', { n: k + 1 })} value={item.alt} langs={langs} onChange={(alt) => setBlock(i, { ...b, items: (b.items ?? b.assets.map((asset) => ({ asset, alt: {} as LText }))).map((it, j) => j === k ? { ...it, alt } : it) })} />)}
+              <LangFields label={t('site.gallery.caption')} value={b.caption} base={bt('caption')} langs={langs} onChange={(caption) => setBlock(i, { ...b, caption })} />
+              {b.download === 'png' && (b.items ?? b.assets.map((asset) => ({ asset, alt: {} as LText }))).map((item, k) => <LangFields key={k} label={t('site.gallery.charAlt', { n: k + 1 })} value={item.alt} base={(bb?.items as { alt?: LText }[] | undefined)?.[k]?.alt} langs={langs} onChange={(alt) => setBlock(i, { ...b, items: (b.items ?? b.assets.map((asset) => ({ asset, alt: {} as LText }))).map((it, j) => j === k ? { ...it, alt } : it) })} />)}
               <div className="gallery-pick">{b.assets.map((a, k) => (
                 <span key={a + k}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/site/assets/${a}`} alt="" />
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setBlock(i, { ...b, assets: b.assets.filter((_, j) => j !== k), items: b.items?.filter((_, j) => j !== k) })}>{t('site.field.remove')}</button></span>))}</div>
               <AssetPick label={t('site.gallery.addPhoto')} assets={assets} onUploaded={uploaded} onChange={(a) => a && setBlock(i, { ...b, assets: [...b.assets, a], items: b.items ? [...b.items, { asset: a }] : undefined })} />
             </>}
             {b.type === 'gallery' && b.items && <p className="fine">{t('site.gallery.itemsNote', { n: b.items.length, filters: b.filters ? t('site.gallery.filters', { n: b.filters.length }) : '' })}</p>}
-            {b.type === 'section' && <SectionFields b={b} langs={langs} assets={assets} onUploaded={uploaded} onChange={(nb) => setBlock(i, nb)} />}
+            {b.type === 'section' && <SectionFields b={b} base={bb as SectionBlock | undefined} langs={langs} assets={assets} onUploaded={uploaded} onChange={(nb) => setBlock(i, nb)} />}
             {detail.entry.kind === 'page' && (ANCHOR_BLOCKS as readonly string[]).includes(b.type) && (
               <label>{t('site.menu.anchor')}
                 <input value={b.anchor ?? ''} maxLength={40} pattern="[a-z][a-z0-9\-]*" data-testid="block-anchor" aria-describedby={`anchor-hint-${i}`}
@@ -378,29 +380,30 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
               </label>
             )}
             {b.type === 'inquiry' && <>
-              <LangFields label={t('site.inqBlock.title')} value={b.title} langs={langs} onChange={(title) => setBlock(i, { ...b, title })} />
-              <LangFields label={t('site.inqBlock.body')} value={b.body} langs={langs} multiline onChange={(body) => setBlock(i, { ...b, body })} />
+              <LangFields label={t('site.inqBlock.title')} value={b.title} base={bt('title')} langs={langs} onChange={(title) => setBlock(i, { ...b, title })} />
+              <LangFields label={t('site.inqBlock.body')} value={b.body} base={bt('body')} langs={langs} multiline onChange={(body) => setBlock(i, { ...b, body })} />
               <p className="fine">{t('site.inqBlock.note')}</p>
             </>}
             {b.type === 'news_list' && <>
-              <LangFields label={t('site.field.title')} value={b.title} langs={langs} onChange={(title) => setBlock(i, { ...b, title })} />
+              <LangFields label={t('site.field.title')} value={b.title} base={bt('title')} langs={langs} onChange={(title) => setBlock(i, { ...b, title })} />
               <div className="row-wrap">
                 <label>{t('site.news.count')}<input type="number" min={1} max={10} value={b.count} onChange={(e) => setBlock(i, { ...b, count: Number(e.target.value) || 3 })} /></label>
                 <label>{t('site.field.style')}<select value={b.style} onChange={(e) => setBlock(i, { ...b, style: e.target.value as 'cards' | 'list' })}><option value="cards">{t('site.news.cards')}</option><option value="list">{t('site.news.list')}</option></select></label>
               </div>
             </>}
-            {b.type === 'video' && <LangFields label={t('site.video.url')} value={b.url} langs={langs} onChange={(url) => setBlock(i, { ...b, url })} />}
+            {b.type === 'video' && <LangFields label={t('site.video.url')} value={b.url} base={bt('url')} langs={langs} onChange={(url) => setBlock(i, { ...b, url })} />}
             {b.type === 'download' && <>
               <AssetPick pdf label={t('site.download.file')} value={b.asset} assets={assets} onUploaded={uploaded} onChange={(asset) => setBlock(i, { ...b, asset })} />
-              <LangFields label={t('site.download.label')} value={b.label} langs={langs} onChange={(label) => setBlock(i, { ...b, label })} />
-              <LangFields label={t('site.field.note')} value={b.note} langs={langs} onChange={(note) => setBlock(i, { ...b, note })} />
+              <LangFields label={t('site.download.label')} value={b.label} base={bt('label')} langs={langs} onChange={(label) => setBlock(i, { ...b, label })} />
+              <LangFields label={t('site.field.note')} value={b.note} base={bt('note')} langs={langs} onChange={(note) => setBlock(i, { ...b, note })} />
             </>}
             {b.type === 'story_page' && <>
               <AssetPick label={t('site.storyPage.image')} value={b.asset} assets={assets} onUploaded={uploaded} onChange={(asset) => setBlock(i, { ...b, asset: asset || undefined })} />
-              <LangFields label={t('site.storyPage.text')} value={b.text} langs={langs} multiline onChange={(text) => setBlock(i, { ...b, text })} />
+              <LangFields label={t('site.storyPage.text')} value={b.text} base={bt('text')} langs={langs} multiline onChange={(text) => setBlock(i, { ...b, text })} />
             </>}
           </li>
-        ))}
+        );
+        })}
       </ol>
       <div className="block-add" role="group" aria-label={t('site.block.addGroup')}>
         {(isStory ? (['story_page', 'gallery', 'section', 'download', 'video', 'text'] as const) : (['heading', 'text', 'section', 'image', 'gallery', 'news_list', 'notice', 'video', 'download', 'inquiry'] as const)).map((type) => (
@@ -434,10 +437,11 @@ export function EntryEditor({ detail, langs, canPublish, assets: initialAssets, 
         <p className="fine">{t('site.entry.historyNote')}</p>
       </section>
     </div>
+    </DefLangContext.Provider>
   );
 }
 
-function SectionFields({ b, langs, assets, onUploaded, onChange }: { b: SectionBlock; langs: Lang[]; assets: Asset[]; onUploaded: (a: Asset) => void; onChange: (b: SectionBlock) => void }) {
+function SectionFields({ b, base, langs, assets, onUploaded, onChange }: { b: SectionBlock; base?: SectionBlock; langs: Lang[]; assets: Asset[]; onUploaded: (a: Asset) => void; onChange: (b: SectionBlock) => void }) {
   const { t } = useI18n();
   const items = b.items ?? [];
   const setItem = (k: number, it: SectionItem) => onChange({ ...b, items: items.map((x, j) => (j === k ? it : x)) });
@@ -454,42 +458,42 @@ function SectionFields({ b, langs, assets, onUploaded, onChange }: { b: SectionB
         {SECTION_VARIANTS.map((v) => <option key={v} value={v}>{t(labelKey('variant', v))}</option>)}
       </select>
     </label>
-    <LangFields label={t('site.section.eyebrow')} value={b.eyebrow} langs={langs} onChange={(eyebrow) => onChange({ ...b, eyebrow })} />
-    <LangFields label={b.template === 'quote' ? t('site.section.quoteBy') : t('site.field.title')} value={b.title} langs={langs} onChange={(title) => onChange({ ...b, title })} />
-    <LangFields label={b.template === 'quote' ? t('site.section.quoteText') : t('site.field.text')} value={b.body} langs={langs} multiline onChange={(body) => onChange({ ...b, body })} />
+    <LangFields label={t('site.section.eyebrow')} value={b.eyebrow} base={base?.eyebrow} langs={langs} onChange={(eyebrow) => onChange({ ...b, eyebrow })} />
+    <LangFields label={b.template === 'quote' ? t('site.section.quoteBy') : t('site.field.title')} value={b.title} base={base?.title} langs={langs} onChange={(title) => onChange({ ...b, title })} />
+    <LangFields label={b.template === 'quote' ? t('site.section.quoteText') : t('site.field.text')} value={b.body} base={base?.body} langs={langs} multiline onChange={(body) => onChange({ ...b, body })} />
     {HAS_PHOTO.includes(b.template) && <>
       <AssetPick label={t('site.field.photo')} value={b.asset} assets={assets} onUploaded={onUploaded} onChange={(asset) => onChange({ ...b, asset: asset || undefined })} />
-      <LangFields label={t('site.section.photoAlt')} value={b.alt} langs={langs} onChange={(alt) => onChange({ ...b, alt })} />
+      <LangFields label={t('site.section.photoAlt')} value={b.alt} base={base?.alt} langs={langs} onChange={(alt) => onChange({ ...b, alt })} />
     </>}
     {HAS_ITEMS.includes(b.template) && <fieldset><legend>{t('site.section.items', { n: items.length })}</legend>
       <ol className="block-list">{items.map((it, k) => (
         <li key={k} className="block-card">
-          <LangFields label={`${k + 1}. ${t('site.field.title')}`} value={it.title} langs={langs} onChange={(title) => setItem(k, { ...it, title })} />
-          {b.template !== 'photos' && <LangFields label={`${k + 1}. ${t('site.field.text')}`} value={it.body} langs={langs} multiline onChange={(body) => setItem(k, { ...it, body })} />}
-          {['filter', 'feature-filter', 'portfolio', 'events'].includes(b.variant ?? '') && (b.template === 'cards' || b.template === 'photos') && <LangFields label={`${k + 1}. ${t(b.variant === 'events' ? 'site.section.eventDate' : 'site.section.tag')}`} value={it.tag} langs={langs} onChange={(tag) => setItem(k, { ...it, tag })} />}
+          <LangFields label={`${k + 1}. ${t('site.field.title')}`} value={it.title} base={base?.items?.[k]?.title} langs={langs} onChange={(title) => setItem(k, { ...it, title })} />
+          {b.template !== 'photos' && <LangFields label={`${k + 1}. ${t('site.field.text')}`} value={it.body} base={base?.items?.[k]?.body} langs={langs} multiline onChange={(body) => setItem(k, { ...it, body })} />}
+          {['filter', 'feature-filter', 'portfolio', 'events'].includes(b.variant ?? '') && (b.template === 'cards' || b.template === 'photos') && <LangFields label={`${k + 1}. ${t(b.variant === 'events' ? 'site.section.eventDate' : 'site.section.tag')}`} value={it.tag} base={base?.items?.[k]?.tag} langs={langs} onChange={(tag) => setItem(k, { ...it, tag })} />}
           {(b.template === 'cards' || b.template === 'photos') && <AssetPick label={`${k + 1}. ${t('site.field.photo')}`} value={it.asset} assets={assets} onUploaded={onUploaded} onChange={(asset) => setItem(k, { ...it, asset: asset || undefined })} />}
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange({ ...b, items: items.filter((_, j) => j !== k) })}>{t('site.section.removeItem', { n: k + 1 })}</button>
         </li>))}</ol>
       {items.length < 12 && <button type="button" className="btn btn-secondary btn-sm" onClick={() => onChange({ ...b, items: [...items, {}] })}><Plus size={14} aria-hidden="true" />{t('site.section.addItem')}</button>}
     </fieldset>}
     {(b.template === 'cta' || b.button) && <div className="row-wrap">
-      <LangFields label={t('site.section.buttonLabel')} value={b.button?.label} langs={langs} onChange={(label) => onChange({ ...b, button: { href: b.button?.href ?? '/p/contact', label } })} />
+      <LangFields label={t('site.section.buttonLabel')} value={b.button?.label} base={base?.button?.label} langs={langs} onChange={(label) => onChange({ ...b, button: { href: b.button?.href ?? '/p/contact', label } })} />
       <label>{t('site.section.buttonHref')} <span className="fine">{t('site.section.buttonHrefHint')}</span><input value={b.button?.href ?? ''} onChange={(e) => onChange({ ...b, button: { label: b.button?.label ?? {}, href: e.target.value } })} /></label>
     </div>}
   </>;
 }
 
-function ProfileFields({ value, langs, assets, onUploaded, onChange }: { value: SiteProfile; langs: Lang[]; assets: Asset[]; onUploaded: (a: Asset) => void; onChange: (v: SiteProfile) => void }) {
+function ProfileFields({ value, base, langs, assets, onUploaded, onChange }: { value: SiteProfile; base?: SiteProfile; langs: Lang[]; assets: Asset[]; onUploaded: (a: Asset) => void; onChange: (v: SiteProfile) => void }) {
   const { t } = useI18n();
   return (
     <section className="card site-form" data-testid="site-profile">
       <h3>{t('site.profile.title')} <span className="fine">{t('site.profile.titleNote')}</span></h3>
       <AssetPick label={t('site.profile.logo')} value={value.logo} assets={assets} onUploaded={onUploaded} onChange={(logo) => onChange({ ...value, logo: logo || undefined })} />
-      <LangFields label={t('site.profile.tagline')} value={value.tagline} langs={langs} onChange={(tagline) => onChange({ ...value, tagline })} />
-      <LangFields label={t('site.profile.address')} value={value.address} langs={langs} onChange={(address) => onChange({ ...value, address })} />
+      <LangFields label={t('site.profile.tagline')} value={value.tagline} base={base?.tagline} langs={langs} onChange={(tagline) => onChange({ ...value, tagline })} />
+      <LangFields label={t('site.profile.address')} value={value.address} base={base?.address} langs={langs} onChange={(address) => onChange({ ...value, address })} />
       <label>{t('site.profile.phone')} <span className="fine">{t('site.profile.phoneHint')}</span><input value={(value.phone ?? []).join(', ')} onChange={(e) => onChange({ ...value, phone: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></label>
       <label>{t('site.profile.facebook')}<input value={value.facebook ?? ''} onChange={(e) => onChange({ ...value, facebook: e.target.value || undefined })} placeholder="https://www.facebook.com/…" /></label>
-      <LangFields label={t('site.profile.footer')} value={value.footer} langs={langs} multiline onChange={(footer) => onChange({ ...value, footer })} />
+      <LangFields label={t('site.profile.footer')} value={value.footer} base={base?.footer} langs={langs} multiline onChange={(footer) => onChange({ ...value, footer })} />
       {/* 136차(ADR 0052): 메뉴 구조 — 위 메뉴(기본)·옆 메뉴·한 쪽 스크롤. 학사 기본·새벽빛 디자인에는 적용되지 않는다 */}
       <label>{t('site.facet.nav')} <span className="fine">{t('site.profile.layoutHint')}</span>
         <select value={value.layout ?? 'top'} data-testid="site-layout" onChange={(e) => onChange({ ...value, layout: e.target.value === 'top' ? undefined : (e.target.value as 'side' | 'onepage') })}>

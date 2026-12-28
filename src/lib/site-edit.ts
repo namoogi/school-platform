@@ -138,15 +138,5 @@ export function clean(v: unknown): unknown {
 }
 export const sameContent = (a: Content, b: Content) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
 
-/**
- * 번역 표시 (언어별 글 칸):
- * - 'missing' 이 언어 글이 비어 있어 다른 언어 글(기본 언어 먼저)을 흐리게 대신 보여 주는 중 (점선)
- * - 'stale'   원문(기본 언어)이 기준 판과 달라졌는데 이 언어 글은 그대로 (물결)
- */
-export function translationState(cur: LText | undefined, base: LText | undefined, lang: keyof LText, def: keyof LText): 'missing' | 'stale' | null {
-  const own = cur?.[lang] ?? '';
-  if (!own) return Object.values(cur ?? {}).some(Boolean) ? 'missing' : null;
-  if (lang === def) return null;
-  if ((cur?.[def] ?? '') !== (base?.[def] ?? '') && own === (base?.[lang] ?? '')) return 'stale';
-  return null;
-}
+/** 번역 표시 판정은 공통 부품과 함께 쓰려고 translation-state 로 옮겼다(PLATFORM-PATTERNS 3). */
+export { translationState } from './translation-state';
